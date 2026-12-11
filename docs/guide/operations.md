@@ -125,8 +125,8 @@ a tenth of its validity period, clamped between 1 h and 24 h by default (`val-si
 [1.6.0 tarball](https://nlnetlabs.nl/downloads/unbound/unbound-1.6.0.tar.gz), SHA-256 `6b7db874...`, as published). Validity periods measured on 2026-12-11: the root 13 days, `nl` and
 `nlnetlabs.nl` 28 days (24 h tolerated), `cloudflare.com` 2 days (5 h tolerated, but its inception was
 backdated by a day). So after an ordinary reboot validation should mostly work before NTP answers
-(inferred); after a firmware upgrade or a reset, at 2015, nothing validates. Until NTP has answered, Unbound sees every signature as not yet valid and fails
-everything signed, **including the proof that an unsigned zone is unsigned**: in practice it resolves
+(inferred). After a firmware upgrade or a reset, at 2015, nothing validates: until NTP has answered, Unbound
+sees every signature as not yet valid and fails everything signed, **including the proof that an unsigned zone is unsigned**: in practice it resolves
 nothing. Whether NTP itself can resolve its server names then depends on the router's own resolver path,
 `/etc/resolv.conf`:
 
