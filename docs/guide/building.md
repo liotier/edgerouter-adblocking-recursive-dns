@@ -60,8 +60,10 @@ Two builds in separate directories on 2026-12-11 produced identical bytes:
 | Binary | SHA-256 `e78c4119680011b980bad0d8937fb50798f5752950c334623aaca89e02082ea7` |
 | Source archive | SHA-256 `3dff03da3c155f1887a59133cb0bcd78f5ac740fdb65218cdda60a19bf8161fc` |
 
-A different toolchain gives a different, equally valid binary: compare behaviour (the tests below), not
-hashes. The CI workflow rebuilds the binary and checks it against the committed `.sha256`.
+The CI workflow rebuilds the binary on GitHub's `ubuntu-24.04` runner and compares it with the committed
+`.sha256`: same bytes on its first runs (2026-12-11, runs 48770569596 and 48770650158), so the build is
+reproducible across machines, not only across directories. A different toolchain gives a different, equally
+valid binary: compare behaviour (the tests below), not hashes.
 
 ## Static glibc and NSS
 

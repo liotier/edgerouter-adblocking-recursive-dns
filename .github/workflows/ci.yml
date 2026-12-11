@@ -1,5 +1,4 @@
-# Continuous integration. Written and run by hand in a sandbox before the first push; the first run on
-# GitHub may still need a small fix.
+# Continuous integration. First run on GitHub: 2026-12-11, both jobs green (run 48770569596).
 name: ci
 on:
   push:
