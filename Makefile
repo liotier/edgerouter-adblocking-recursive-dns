@@ -2,10 +2,11 @@
 SCRIPTS := localdns/blocker/*.sh localdns/install/*.sh localdns/bin/*.sh build/dnsmasq/build-static.sh build/*.sh \
            bench/*.sh tests/*.sh République-ER6P-configuration/tools/*.sh
 
-.PHONY: help lint test binary check-binary reproduce
+.PHONY: help lint test test-unbound binary check-binary reproduce
 help:
 	@echo "make lint          bash -n and shellcheck on every script"
 	@echo "make test          updater and sanitizer test suites (DNSMASQ_TEST_BIN=/usr/sbin/dnsmasq adds the apply tests)"
+	@echo "make test-unbound  (root, network) the shipped MIPS Unbound under qemu with the generated config and unit"
 	@echo "make binary        cross-build localdns/dist/dnsmasq-<version>-mips-static from the pinned upstream commit"
 	@echo "make check-binary  verify the files in localdns/dist/ against their .sha256 files"
 	@echo "make reproduce     rebuild, then fail if any tracked checksum in localdns/dist/ changed"
@@ -17,6 +18,9 @@ lint:
 test:
 	tests/test-updater.sh
 	République-ER6P-configuration/tools/test-sanitize.sh
+
+test-unbound:
+	tests/test-unbound-qemu.sh
 
 binary:
 	build/dnsmasq/build-static.sh

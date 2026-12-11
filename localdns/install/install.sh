@@ -90,19 +90,28 @@ for t in usr/bin/drill usr/sbin/unbound-checkconf; do
   sed "s|@HOME@|$HOME_DIR|g; s|@TOOL@|$t|g" "$SRC/install/wrapper.in" > "$BIN/$(basename "$t")"; chmod 755 "$BIN/$(basename "$t")"
 done
 
-# ---------------------------------------------------------------- 5. configuration: seed what is missing, never overwrite
+# ---------------------------------------------------------------- 5. configuration: seed what is missing, follow what you never edited, keep the rest
 if [ -n "$PILOT" ]; then
   say "importing from the pilot directory $PILOT"
   for f in sources.conf allow.txt extra-block.txt; do [ -f "$PILOT/$f" ] && [ ! -e "$ETC/$f" ] && cp -p "$PILOT/$f" "$ETC/$f"; done
   if [ -d "$PILOT/cache" ]; then for f in "$PILOT"/cache/*.txt; do [ -f "$f" ] && [ ! -e "$VAR/cache/$(basename "$f")" ] && cp -p "$f" "$VAR/cache/"; done; fi
   [ -f "$PILOT/blocklist.conf" ] && [ ! -e "$VAR/blocklist.conf" ] && cp -p "$PILOT/blocklist.conf" "$VAR/blocklist.conf"
 fi
+# A file still identical to the example shipped by the previous install was never edited: it follows the new
+# version. Any other file is yours and is kept.
+CONF_FILES="sources.conf allow.txt extra-block.txt localdns.conf unbound.conf blocker.conf"
+untouched=" "
+for f in $CONF_FILES; do
+  [ -f "$ETC/$f" ] && [ -f "$ETC/examples/$f" ] && cmp -s "$ETC/$f" "$ETC/examples/$f" && untouched="$untouched$f "
+done
 sed "s|@HOME@|$HOME_DIR|g" "$SRC/unbound/unbound.conf.in" > "$ETC/examples/unbound.conf"
 sed "s|@HOME@|$HOME_DIR|g" "$SRC/blocker/blocker.conf.in" > "$ETC/examples/blocker.conf"
 for f in sources.conf allow.txt extra-block.txt localdns.conf; do cp "$SRC/blocker/$f.example" "$ETC/examples/$f"; done
-for f in sources.conf allow.txt extra-block.txt localdns.conf unbound.conf blocker.conf; do
+for f in $CONF_FILES; do
   if [ ! -e "$ETC/$f" ]; then cp "$ETC/examples/$f" "$ETC/$f"; say "created $ETC/$f"
-  elif ! cmp -s "$ETC/examples/$f" "$ETC/$f"; then say "kept your $ETC/$f (differs from the shipped example in $ETC/examples/)"; fi
+  elif cmp -s "$ETC/examples/$f" "$ETC/$f"; then :
+  elif [[ $untouched == *" $f "* ]]; then cp "$ETC/$f" "$ETC/$f.prev"; cp "$ETC/examples/$f" "$ETC/$f"; say "updated $ETC/$f (never edited; the shipped version changed; old copy in $f.prev)"
+  else say "kept your $ETC/$f (differs from the shipped example in $ETC/examples/)"; fi
 done
 
 # ---------------------------------------------------------------- 6. checks before anything starts

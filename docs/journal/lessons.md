@@ -28,6 +28,14 @@ many of them by asking the obvious question.
 - **Reproducible means across machines, not across directories.** Two builds on one host agreed; GitHub's runner
   produced a different source archive, because file modes followed the user's umask. Normalize what the build
   host leaks (modes, owners, times, order).
+- **Test the binary you ship, through the path that runs it.** The unprivileged Unbound was tested with the
+  sandbox's Unbound 1.19, and every installer test skipped the installer's own `unbound-checkconf` (a test hook
+  meant for machines that cannot run MIPS code). The router's 1.6.0 rejected the configuration at the first
+  install. The fix was a test that runs the shipped MIPS packages under qemu with the router's libraries, and
+  a negative control: the test must fail on the faulty kit, and it does, with the router's exact message.
+- **"Never overwrite the user's file" must not mean "keep a generated file forever".** The installer kept the
+  faulty `unbound.conf` it had generated itself, so a corrected kit would have failed the same way. A file still
+  identical to the previously shipped example was never edited: it follows the new version.
 - **Measure the cause, not the symptom.** Counters in the suspect function turned "the per-query cost grows
   with the list" into "this loop visits 34,521 entries for `www.google.com`". Then the fix was obvious.
 

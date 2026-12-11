@@ -5,11 +5,10 @@ After=network.target
 [Service]
 Type=simple
 # Unbound 1.6.0 (Debian stretch, 2018) parses data from arbitrary authoritative servers: it runs as nobody,
-# not root. The configuration has username: "" (no privilege change inside Unbound) and a pid file in the
-# runtime directory systemd creates for this user. Port 5335 needs no privilege.
+# not root. The configuration has username: "" (no privilege change inside Unbound) and no pid file, so
+# Unbound writes nothing outside its own memory. Port 5335 needs no privilege.
 User=nobody
 Group=nogroup
-RuntimeDirectory=localdns-unbound
 # Unbound sizes its outgoing sockets from the descriptor limit; an unprivileged process cannot raise it.
 LimitNOFILE=16384
 Environment=LD_LIBRARY_PATH=@HOME@/unbound/root/usr/lib/mips-linux-gnu

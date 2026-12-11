@@ -21,7 +21,9 @@
 #     --debs DIR     directory holding the pinned Unbound .deb files (default: looked for under
 #                    /config/user-data/unbound-pilot; downloaded when absent)
 #     --front ADDR   the router's own resolver, queried read-only (default 192.168.1.1; --front "" skips)
-# Environment: TAG (default v0.1.0); KIT_COMMIT, the commit the release was built from (known for v0.1.0).
+# Environment: TAG (default v0.1.0); KIT_COMMIT, the commit the kit is taken from: by default the one the
+# release was built from (known for v0.1.0); a later commit tests the release's binary with a corrected kit,
+# provided that commit still records the same binary checksum (checked).
 # Running it: under nohup, so that a dropped SSH session does not stop it half-way:
 #   nohup bash router-acceptance.sh > /config/user-data/localdns-kit/acceptance.out 2>&1 &
 #   tail -f /config/user-data/localdns-kit/acceptance.out          (Ctrl-C stops tail, not the test)

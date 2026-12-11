@@ -53,7 +53,9 @@ dropped SSH session does not stop it half-way:
 It stops before changing anything if the clock is wrong, if ports 5301, 5335 or 5399 are held by something
 else (a pilot), or if the router's dnsmasq already forwards to the stack. `--fetch-only` downloads and
 verifies without installing; `--check-only` re-runs the checks later (after the first unattended 04:xx
-refresh, for example); `--help` lists the rest. The steps below are the same work by hand.
+refresh, for example); `--help` lists the rest. `KIT_COMMIT=<commit>` takes the kit from a later commit than
+the release's, with the release's binary (the commit must record the same binary checksum: checked). The
+steps below are the same work by hand.
 
 1. Get the kit onto the router. From a workstation with a clone of the repository, after putting the
    blocker binary into `localdns/dist/` (from the GitHub release [v0.1.0](https://github.com/liotier/edgerouter-adblocking-recursive-dns/releases/tag/v0.1.0), or `make binary`:

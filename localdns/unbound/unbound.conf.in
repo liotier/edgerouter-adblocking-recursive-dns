@@ -1,12 +1,14 @@
 # Unbound configuration for the router-local resolver. @HOME@ is replaced by the installer.
-# Tested (as root) with Debian stretch's unbound 1.6.0 on the router; the unit now runs it as nobody (untested
-# on the router). Loopback only, port 5335. See docs/guide/deployment.md.
+# Tested with Debian stretch's unbound 1.6.0: as root on the router (pilot), as nobody under qemu with the
+# router's libraries (tests/test-unbound-qemu.sh). Loopback only, port 5335. See docs/guide/deployment.md.
 server:
     directory: "@HOME@/var"
     username: ""
     chroot: ""
-    # the unit runs Unbound as nobody; systemd creates /run/localdns-unbound owned by that user
-    pidfile: "/run/localdns-unbound/unbound.pid"
+    # No pid file: systemd tracks the process (-d). 1.6.0 accepts "" as "none" (daemon/unbound.c). A pid file
+    # in a directory that only exists while the unit runs makes unbound-checkconf fail beforehand
+    # ("pidfile directory does not exist"): that stopped the first router install on 2026-12-11.
+    pidfile: ""
     do-daemonize: no
     verbosity: 1
     interface: 127.0.0.1@5335

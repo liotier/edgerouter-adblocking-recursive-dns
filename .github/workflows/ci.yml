@@ -23,6 +23,17 @@ jobs:
       - name: The router configuration in the repository holds no password hash
         run: '! grep -rnE "\\\$[1256]\\\$|encrypted-password|pre-shared-secret" République-ER6P-configuration/config/'
 
+  unbound-qemu:
+    # The shipped Unbound 1.6.0 (Debian stretch, MIPS) with the configuration and unit install.sh generates,
+    # under qemu on the router's stretch libraries: catches what stopped the first router install (2026-12-11).
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install qemu
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-user
+      - name: Unbound under qemu, as the unit runs it
+        run: sudo tests/test-unbound-qemu.sh
+
   blocker-binary:
     # Rebuild the blocker from the pinned, signed upstream commit and check that the result is the
     # checksum committed in localdns/dist/ (the build is reproducible with Ubuntu 24.04's cross toolchain).

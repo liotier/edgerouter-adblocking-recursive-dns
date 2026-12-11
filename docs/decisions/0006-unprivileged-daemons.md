@@ -5,11 +5,17 @@ first answer was a patch accepting numeric ids. Unbound, meanwhile, ran as root 
 (`username: ""`).
 
 **Decision.** systemd starts both daemons as `nobody`/`nogroup`. dnsmasq gets `--user= --group=` (both
-empty: no lookup, no privilege change of its own); Unbound keeps `username: ""` and writes its pid file in a
-systemd `RuntimeDirectory`, with `LimitNOFILE` raised by systemd.
+empty: no lookup, no privilege change of its own); Unbound keeps `username: ""`, writes no pid file
+(`pidfile: ""`; systemd tracks the process), and gets `LimitNOFILE` raised by systemd.
+
+*Corrected on 2026-12-11.* The first version of this decision put Unbound's pid file in a systemd
+`RuntimeDirectory`. That directory exists only while the unit runs, and Unbound 1.6.0's `unbound-checkconf`
+refuses a pid file whose directory is missing: the installer's check, which runs before any unit starts, stopped
+the first router install. No pid file is simpler, and nothing used it.
 
 **Consequences.** No patch; neither daemon holds root at any time. Checked: dnsmasq under qemu as uid 65534
-with the router's NSS configuration; Unbound (1.19, the sandbox's) as uid 65534 with the template. Not
-checked on the router. Both share `nobody`, which modern systemd flags: a compromise of one daemon can
-reach the other's process. Next step if that matters: a dedicated user created at every boot by the hook
+with the router's NSS configuration; the shipped Unbound 1.6.0 (MIPS) under qemu with the router's stretch
+libraries, as uid 65534, with the generated configuration and the unit's own command lines
+(`tests/test-unbound-qemu.sh`, in CI). Not yet checked on the router. Both share `nobody`, which modern
+systemd flags: a compromise of one daemon can reach the other's process. Next step if that matters: a dedicated user created at every boot by the hook
 (`/etc/passwd` does not survive firmware upgrades; the daemons own no files, so a changing uid is harmless).
