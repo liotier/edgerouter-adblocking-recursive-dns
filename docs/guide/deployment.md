@@ -156,6 +156,10 @@ runbook was written, so read it, do not assume):
   trial.
 - Whether `dhcp` or `system` name-server sources are in use (`resolv-file`, `no-resolv`, servers learned
   from the WAN DHCP lease): they must not add servers in front of or beside the two local ones.
+- What `/etc/resolv.conf` lists: the router's **own** resolver, used by NTP at boot and by the updater's
+  downloads. It should be an external server (typically the ISP box, from the WAN's DHCP option
+  `name-server update`), and phase B must leave it so: do not point `system name-server` at the router
+  itself ([operations.md](operations.md), "Clock at boot").
 - Whether `options` lines are accepted as raw lines and emitted in the generated file. If `commit` rejects
   an option, stop and use [Alternatives](#alternatives-if-options-are-refused-or-reordered).
 

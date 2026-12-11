@@ -92,9 +92,14 @@ Test: the GUI still opens in your browser. Revert if an old browser of yours nee
 
 ## 5. Clock at boot (check first, change only if needed)
 
-**Why.** The router starts in 2015 and gets the time from NTP servers named, not addressed
-(`0.fr.pool.ntp.org`). Today the router's own lookups probably go to the box's DNS (the `eth1` DHCP option
-`name-server update`), which does not validate DNSSEC, so NTP works at boot. Once the local resolver is
+**Result (2026-12-11): nothing to change.** `/etc/resolv.conf` lists the box, `192.168.0.1`, so the bootstrap
+path is independent of the stack. The rest of this section is kept as the reasoning that led to the check.
+
+**Why.** The router sets its clock at boot from the time saved at the last shutdown, or at the last 06:25,
+or 2015-01-01 if nothing was saved (read on 2026-12-11; this section first said "starts in 2015", which holds
+only after a reset), and gets the time from NTP servers named, not addressed (`0.fr.pool.ntp.org`). The
+router's own lookups go to the box's DNS (the `eth1` DHCP option `name-server update`), which does not
+validate DNSSEC, so NTP works at boot. Once the local resolver is
 in place, LAN clients depend on a validating Unbound, which fails everything signed until the clock is right.
 
 Check, after a reboot: `date` (first minute), `show ntp`, `cat /etc/resolv.conf`. If `resolv.conf` lists the

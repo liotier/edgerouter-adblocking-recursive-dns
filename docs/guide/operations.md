@@ -142,7 +142,8 @@ nothing. Whether NTP itself can resolve its server names then depends on the rou
 - if it lists `127.0.0.1` (the stack), NTP and Unbound wait for each other: a deadlock that only the
   public fallback in `blocker.conf`, or an NTP server configured by address, breaks.
 
-Check both right after a reboot: `date` and `cat /etc/resolv.conf`. Until that check has been done once on
+Check both right after a reboot: `date` and `cat /etc/resolv.conf` (on the ER-6P of this repository, on
+2026-12-11: the ISP box, `192.168.0.1`). Until that check has been done once on
 your router, keep the fallback on.
 
 **Root trust anchor.** `etc/unbound.conf` pins the root zone's KSK-2024 (key tag 38696) as a DS record.

@@ -14,18 +14,21 @@ repository session. Dates are when the item was written.
    run (DNSSEC validation included). Still to run: `--check-only --no-bench` after the first unattended
    refresh (04:30 on 2026-12-12). If it passes: release **v0.1.1** (same binary, corrected kit) and promote
    it; v0.1.0's kit is defective and is not to be promoted. (2026-12-11)
-3. **Router: clock and bootstrap path.** `date` right after a reboot and `cat /etc/resolv.conf`: decides
-   whether the public fallback can ever be switched off ([operations.md](guide/operations.md), "Clock at boot").
-   Known since 2026-12-11: the clock at boot comes from `/etc/ubnt/last_time`, written at shutdown and daily
-   at 06:25 (2015-01-01 if missing); a clean reboot starts about a minute behind, and Unbound tolerates up to
-   24 h of skew for long-lived signatures ([operations.md](guide/operations.md)). Still to check: `date`
-   right after a real reboot, and the resolver path (`/etc/resolv.conf`) for the 2015 case. (2026-12-11)
+3. ~~**Router: clock and bootstrap path**~~ Done 2026-12-11. The router's own resolver (`/etc/resolv.conf`) is
+   the ISP box, `192.168.0.1`, learned through `eth1`'s DHCP option `name-server update`: NTP at boot and the
+   updater's downloads do not depend on the stack, so there is no deadlock. The clock at boot comes from
+   `/etc/ubnt/last_time`, written at shutdown and daily at 06:25 (2015-01-01 if missing); Unbound tolerates up
+   to 24 h of skew for long-lived signatures ([operations.md](guide/operations.md), "Clock at boot").
+   Consequences: phase B must leave the router's own resolver as it is (no `system name-server` pointing at
+   the router); keeping the public fallback in `blocker.conf` is now a choice on its own merits (answers
+   during an Unbound outage, against queries sent to a public resolver), the owner's. Optional: `date`
+   right after the next real reboot. (2026-12-11)
 4. **Router: runbook step B0** (how EdgeOS writes the `options` lines). (2026-12-10)
 
 ## Site configuration (République-ER6P-configuration)
 
 5. **SSH key** ([proposed change 3](../République-ER6P-configuration/proposed-changes.md)): the owner, soon. Then the
-   **clock and NTP** check (item 3 above, proposed change 5). Legacy GUI ciphers (change 4): pending, minor.
+   NTP review (the clock check of proposed change 5 is done: item 3). Legacy GUI ciphers (change 4): pending, minor.
    The WAN firewall changes (1 and 2) are deferred with the direct-to-ONT project (item 16). (2026-12-11)
 6. **Run `tools/pull-config.sh` once** and commit the result: checks the script and records the running
    configuration as the router reports it. (2026-12-11)
