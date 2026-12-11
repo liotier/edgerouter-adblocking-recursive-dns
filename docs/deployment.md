@@ -1,0 +1,244 @@
+# Deployment runbook (EdgeRouter 6P, EdgeOS 3.0.1)
+
+For a router that is **in production**. The procedure is in three phases; only phase B touches the
+EdgeOS configuration, and it is reversible until you `save`. Total hands-on time: about 45 minutes, plus
+a soak period of two or three days. Do phases A and B at a quiet hour, from an SSH session opened **by IP
+address** (`ssh admin@192.168.1.1`), not by name: if DNS misbehaves you must still be able to log in.
+
+| Phase | What | Effect on the LAN | Undo |
+|---|---|---|---|
+| A | Install the stack under `/config/user-data/localdns`, start Unbound and the blocker on loopback | none: nothing uses them yet | `install/uninstall.sh` |
+| B | Point the router's dnsmasq at them; `commit` without `save` | LAN DNS now goes through the stack | `load` + `commit`, or a reboot |
+| C | After the soak: `save`, reboot test, decide about the public fallbacks | none | as B, then save again |
+
+Conventions: `$` is a shell on your workstation, `#` a root shell on the router (`sudo -i`), `vbash>` the
+EdgeOS configuration mode (`configure`). The router is `192.168.1.1`. Commands that print the EdgeOS
+configuration can print password hashes: **redact before pasting anywhere**.
+
+## Before you start (read-only)
+
+```sh
+# df -h /config                 # at least 250 MB free (the stack needs about 150 MB)
+# free -m                       # about 840 MB available expected
+# date; show ntp                # clock right? (see "Clock at boot" in operations.md)
+# uname -m                      # mips64
+# pgrep -af 'unbound|dnsmasq'   # note PIDs: the EdgeOS dnsmasq, and any pilot processes of yours
+```
+
+If an earlier pilot is still running (Unbound on 127.0.0.1:5335 or a blocker on 5301), stop **those
+processes only** (check each command line first; never kill the EdgeOS dnsmasq, which runs as user `dnsmasq`):
+
+```sh
+# pgrep -af 'unbound-pilot|dnsmasq-blocker'
+# kill <pid> <pid>
+```
+
+## Phase A: install (no effect on the LAN)
+
+1. Get the repository onto the router. From a workstation with the release archive or a clone:
+
+   ```sh
+   $ scp -r edgerouter-adblocking-recursive-dns admin@192.168.1.1:/config/user-data/
+   ```
+
+   The directory must contain `dist/dnsmasq-blocker-2.91r3-mips-static` and its `.sha256` (attached to the
+   GitHub release, or built with `dnsmasq/build-static.sh`: [building.md](building.md)).
+
+2. Install. If you ran the pilot, `--import-pilot` reuses its list, its source copies and your
+   `sources.conf`, so the blocker starts at once; `--debs-dir` reuses the downloaded packages. Without them
+   the installer downloads the pinned packages (checked against `unbound/SHA256SUMS`) and builds the list
+   in the background (about four minutes).
+
+   ```sh
+   # cd /config/user-data/edgerouter-adblocking-recursive-dns
+   # ./install/install.sh --import-pilot /config/user-data/blocker --debs-dir /config/user-data/unbound-pilot/debs
+   ```
+
+   Read what it prints: it states which of your files it kept, what it created, and that the EdgeOS
+   configuration was not touched. It is idempotent: run it again after an upgrade of the repository.
+
+3. Check the stack on loopback:
+
+   ```sh
+   # /config/user-data/localdns/bin/localdns-selftest.sh
+   # /config/user-data/localdns/bin/localdns-status.sh
+   ```
+
+   Expected: every line `PASS`; the blocker listing about 1.1 million entries; `unbound` about 12 MB resident,
+   the blocker about 60 MB. A `WARN` about the DNSSEC test name means the test zone may have vanished:
+   change `SELFTEST_BOGUS` in `etc/localdns.conf` (it is not an outage).
+
+4. Run the updater once by hand, to see the real path work (about four minutes at low priority; the LAN
+   keeps resolving through the old chain meanwhile):
+
+   ```sh
+   # systemctl start --no-block localdns-blocker-update.service
+   # tail -f /config/user-data/localdns/var/last-run.log
+   ```
+
+   Expected last lines: `blocklist unchanged` or `installed ... applied: blocker restarted and
+   answering`. If it ends with `REFUSED` or `APPLY FAILED`, read the line above it; the previous list stays
+   in service in every case.
+
+Stop here if you want to wait for the 04:xx timer (`systemctl list-timers localdns-blocker-update.timer`)
+and see one unattended refresh work before phase B. That is the conservative path.
+
+## Phase B: wire the router's dnsmasq (reversible until `save`)
+
+### B0. Read the current wiring (read-only)
+
+```sh
+$ ssh admin@192.168.1.1
+vbash> configure
+vbash# show service dns forwarding          # REDACT before pasting; shows name-servers and options
+vbash# exit
+# ps -eo pid,user,args | grep '[d]nsmasq'   # note the config file the EdgeOS dnsmasq was started with
+# cat /etc/dnsmasq.conf                      # the generated file (name may differ: use the path from ps)
+# cat /etc/resolv.conf
+```
+
+What you are looking for, because it decides what B2 must do (none of this was inspected before this
+runbook was written, so read it, do not assume):
+
+- Which `server=` lines exist, and in which order. `options strict-order` means that order is the order of
+  trial.
+- Whether `dhcp` or `system` name-server sources are in use (`resolv-file`, `no-resolv`, servers learned
+  from the WAN DHCP lease): they must not add servers in front of or beside the two local ones.
+- Whether `options` lines are accepted as raw lines and emitted in the generated file. If `commit` rejects
+  an option, stop and use [Alternatives](#alternatives-if-options-are-refused-or-reordered).
+
+**Local names on the Pi-hole.** Today the router forwards everything to the Pi-hole first. If the Pi-hole
+holds local DNS records (names that exist only there), they will stop resolving when the router no
+longer asks it. On the Pi-hole host, adapt to your version:
+
+```sh
+$ docker exec pihole sh -c 'cat /etc/pihole/custom.list /etc/dnsmasq.d/*.conf 2>/dev/null'     # v5
+$ docker exec pihole sh -c 'pihole-FTL --config dns.hosts; pihole-FTL --config dns.cnameRecords' # v6
+```
+
+Names found there need a home on the router, for instance
+`set system static-host-mapping host-name nas.lan inet 192.168.1.2` in configuration mode. Do this before B2.
+
+### B1. Optional, recommended for the trial: public fallbacks inside the blocker
+
+Edit `/config/user-data/localdns/etc/blocker.conf`: remove the `#` before `server=1.1.1.1` (or the public
+resolver you accept as a safety net), then `systemctl restart localdns-blocker`. The reasons, and what it
+costs in privacy, are in the file and in [architecture.md](architecture.md). Keep them on until phase C.
+
+### B2. Point the router's dnsmasq at the stack
+
+The two local servers go through `options` because `name-server` takes plain addresses without a port.
+They must be the only upstreams, in this order (`#5301` before `#5335`; they also sort in that order
+alphabetically, so the result does not depend on how EdgeOS orders `options` lines). Using the address list
+from B0, in configuration mode:
+
+```
+vbash# delete service dns forwarding name-server <each address shown by B0>
+vbash# set service dns forwarding options 'server=127.0.0.1#5301'
+vbash# set service dns forwarding options 'server=127.0.0.1#5335'
+vbash# commit
+```
+
+**Do not `save`.** `commit` makes it live for now; the saved configuration is untouched, which is your
+safety net. The `commit` restarts the EdgeOS dnsmasq: expect a one second DNS blip.
+
+Then check the generated file: the two `server=127.0.0.1#...` lines must be there, in that order, and no
+other `server=` line (except `options strict-order`'s companions that B0 showed you).
+
+```sh
+# grep -n 'server=\|strict-order\|resolv' /etc/dnsmasq.conf
+```
+
+If a `name-server` entry cannot be removed (the commit complains that one is required), see
+[Alternatives](#alternatives-if-options-are-refused-or-reordered).
+
+### B3. Verify from a client and from the router
+
+From a workstation on the LAN (any resolver tool; `dig` shown):
+
+```sh
+$ dig @192.168.1.1 doubleclick.net | grep -E 'status|ANSWER:'     # a listed name: NXDOMAIN
+$ dig @192.168.1.1 example.net     | grep -E 'status|ANSWER:'     # an unlisted name: NOERROR
+$ dig @192.168.1.1 sigfail.verteiltesysteme.net | grep status      # broken DNSSEC: SERVFAIL (or silence, see below)
+$ time dig @192.168.1.1 www.wikipedia.org +short                    # first, uncached: tens to hundreds of ms
+```
+
+(`doubleclick.net` is on the default lists; any name you know to be listed will do.) A blocked name now
+answers NXDOMAIN, where the Pi-hole answered `0.0.0.0`: clients treat both as a failure to connect.
+Through the EdgeOS dnsmasq the `ad` bit is not passed to clients; validation happens in Unbound
+regardless. For bogus DNSSEC data the stock 2.85 front end may send **no reply** rather than SERVFAIL for
+clients that do not use EDNS ([findings.md](findings.md), section 6): the client times out. That is a known
+dnsmasq 2.85 behaviour, not a fault of the stack.
+
+On the router:
+
+```sh
+# FRONT=192.168.1.1 /config/user-data/localdns/bin/localdns-selftest.sh      # also tests the front end
+# kill -USR1 $(pgrep -u dnsmasq -x dnsmasq); sleep 1; grep dnsmasq /var/log/messages | tail -15
+```
+
+The `-USR1` statistics list each upstream with "queries sent"; both loopback servers must appear, the blocker
+with nearly all of the traffic. If a public address appears, the wiring is wrong: roll back and read B0
+again. To watch live that the chain is used:
+
+```sh
+# /usr/sbin/tcpdump -ni lo -c 20 'udp port 5301 or udp port 5335'
+```
+
+### B4. Soak (two or three days)
+
+Use the network normally. Look at, once a day: `localdns-status.sh` (both services active, the last refresh
+`Result: success`, blocklist date moving), `free -m`, the browsing experience. Expect to meet false
+positives (a site or app that needs a listed name): add the name to `etc/allow.txt` and run
+`systemctl start localdns-blocker-update.service`; a parent domain on a list blocks all its subdomains
+(subtree semantics; see [blocklists.md](blocklists.md)).
+
+### Rolling back (any time before `save`)
+
+```
+vbash# load
+vbash# commit
+```
+
+`load` reloads the saved configuration (check with `show service dns forwarding` that the old name-servers
+are back, and that the two `options` lines are gone). Equivalent and cruder: `reboot`. If the saved
+configuration is not what you want either, put the old state back by hand: delete the two `options`, `set
+service dns forwarding name-server` for each previous address in the previous order, `commit`. The stack
+keeps running harmlessly on loopback.
+
+## Phase C: make it permanent
+
+1. After the soak: `vbash# save`.
+2. **Reboot test**, at a quiet hour, with the public fallback **still on**: `reboot`, then watch DNS
+   recover without help (`localdns-status.sh`, then browse). This proves the boot hook starts both
+   services and shows how long DNS is degraded (the front end falls through to the fallback while Unbound
+   and the blocker start). Check `date` right after boot: see "Clock at boot" in
+   [operations.md](operations.md).
+3. Decide the fallbacks. Without them, no public resolver is ever contacted, which is the point of the
+   project; with them, a clock or trust-anchor problem degrades instead of breaking DNS. A middle way: keep
+   them and read the blocker's own log of what it forwarded there.
+4. The Pi-hole is no longer in the chain. Clients that were configured to use it directly are unaffected;
+   if nothing else uses it, retire it or keep it as a statistics dashboard.
+
+## Alternatives if `options` are refused or reordered
+
+- **Commit refuses `options`, or the generated file lacks them.** Keep one `name-server` entry that points
+  at the blocker's host and use the blocker as the only upstream through a different mechanism: EdgeOS
+  allows extra dnsmasq configuration in `/etc/dnsmasq.d/*.conf` on some builds (check B0: the generated
+  file has a `conf-dir=` line if so), which is **not** persistent across firmware upgrades: put the file
+  under `/config/user-data/` and link it from a `post-config.d` script.
+- **The two local servers come out in the wrong order** (only possible if EdgeOS does not keep what you
+  type and does not sort): put only `server=127.0.0.1#5301` in the front end. The blocker already falls
+  back to Unbound (`blocker.conf`), so one upstream is enough; you lose only the fail-open path while the
+  blocker restarts (a few seconds at a list refresh, during which clients retry).
+- **Neither works:** do not improvise on a production router. Stop at phase A, keep the stack as a
+  second resolver for testing (`dig @127.0.0.1 -p 5301 ...` on the router), and open an issue with the output
+  of B0.
+
+## What a successful end state looks like
+
+- `systemctl is-active localdns-unbound localdns-blocker localdns-blocker-update.timer` prints three `active`.
+- The EdgeOS configuration has no `name-server` entry and two `options` lines (plus `strict-order`, cache
+  size and the rest, unchanged).
+- A listed name gives NXDOMAIN, an unlisted one gives NOERROR, through `192.168.1.1`.
+- The next morning, `var/last-run.log` shows a run at about 04:20 to 04:50.

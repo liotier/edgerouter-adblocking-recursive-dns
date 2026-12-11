@@ -1,0 +1,3 @@
+# extra-block.txt - additional domains to block, one per line. Each blocks the name and every
+# subdomain (answer: NXDOMAIN). Example:
+#tracker.example.net

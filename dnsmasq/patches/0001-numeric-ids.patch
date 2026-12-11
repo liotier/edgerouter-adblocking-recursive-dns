@@ -1,0 +1,78 @@
+--- dnsmasq-2.91-orig/src/dnsmasq.c	2025-03-14 16:09:35.000000000 +0100
++++ dnsmasq-2.91/src/dnsmasq.c	2026-12-10 23:26:31.218449908 +0100
+@@ -40,6 +40,41 @@
+ static void poll_resolv(int force, int do_reload, time_t now);
+ static void tcp_init(void);
+ 
++/* Local patch: accept numeric user and group ids without any NSS lookup. A statically linked
++   glibc cannot load the host's NSS modules (passwd: compat), so getpwnam() would abort. */
++static struct passwd *num_getpwnam(const char *name)
++{
++  static struct passwd pw;
++  char *end;
++  unsigned long id;
++
++  if (name && *name && (id = strtoul(name, &end, 10), *end == 0))
++    {
++      memset(&pw, 0, sizeof(pw));
++      pw.pw_name = (char *)name;
++      pw.pw_uid = (uid_t)id;
++      pw.pw_gid = (gid_t)id;
++      return &pw;
++    }
++  return getpwnam(name);
++}
++
++static struct group *num_getgrnam(const char *name)
++{
++  static struct group gr;
++  char *end;
++  unsigned long id;
++
++  if (name && *name && (id = strtoul(name, &end, 10), *end == 0))
++    {
++      memset(&gr, 0, sizeof(gr));
++      gr.gr_name = (char *)name;
++      gr.gr_gid = (gid_t)id;
++      return &gr;
++    }
++  return getgrnam(name);
++}
++
+ int main (int argc, char **argv)
+ {
+   time_t now;
+@@ -484,9 +519,9 @@
+     }
+ #endif
+   
+-  if (daemon->username && !(ent_pw = getpwnam(daemon->username)))
++  if (daemon->username && !(ent_pw = num_getpwnam(daemon->username)))
+     baduser = daemon->username;
+-  else if (daemon->groupname && !(gp = getgrnam(daemon->groupname)))
++  else if (daemon->groupname && !(gp = num_getgrnam(daemon->groupname)))
+     baduser = daemon->groupname;
+ 
+   if (baduser)
+@@ -495,7 +530,7 @@
+   /* implement group defaults, "dip" if available, or group associated with uid */
+   if (!daemon->group_set && !gp)
+     {
+-      if (!(gp = getgrnam(CHGRP)) && ent_pw)
++      if (!(gp = num_getgrnam(CHGRP)) && ent_pw)
+ 	gp = getgrgid(ent_pw->pw_gid);
+       
+       /* for error message */
+--- dnsmasq-2.91-orig/src/config.h	2025-03-14 16:09:35.000000000 +0100
++++ dnsmasq-2.91/src/config.h	2026-12-10 23:26:31.218944065 +0100
+@@ -48,8 +48,8 @@
+ #define ETHERSFILE "/etc/ethers"
+ #define DEFLEASE 3600 /* default DHCPv4 lease time, one hour */
+ #define DEFLEASE6 (3600*24) /* default lease time for DHCPv6. One day. */
+-#define CHUSER "nobody"
+-#define CHGRP "dip"
++#define CHUSER "65534"
++#define CHGRP "65534"
+ #define TFTP_MAX_CONNECTIONS 50 /* max simultaneous connections */
+ #define LOG_MAX 5 /* log-queue length */
+ #define RANDFILE "/dev/urandom"

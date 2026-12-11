@@ -1,0 +1,23 @@
+[Unit]
+Description=localdns: dnsmasq blocker on 127.0.0.1:5301 (patched static build)
+After=localdns-unbound.service
+Wants=localdns-unbound.service
+# No list yet (fresh install): stay quiet; the first run of localdns-blocker-update.service creates it.
+ConditionPathExists=@HOME@/var/blocklist.conf
+
+[Service]
+Type=simple
+# -k: stay in the foreground. --pid-file: the stock EdgeOS dnsmasq owns /var/run/dnsmasq.pid.
+# --cache-size=0: the router's own dnsmasq in front already caches. The user and group ids are numeric
+# (patch 0001) because a static glibc cannot load the router's NSS modules. Upstream servers, optional
+# fallbacks and the blocklist are in etc/blocker.conf. Loading 1.2 M entries takes ~10 s.
+ExecStart=@HOME@/bin/dnsmasq-blocker -k --port=5301 --listen-address=127.0.0.1 --bind-interfaces \
+  --no-resolv --no-hosts --proxy-dnssec --cache-size=0 \
+  --conf-file=@HOME@/etc/blocker.conf --pid-file=/run/localdns-blocker.pid
+Restart=always
+RestartSec=2
+LimitAS=700M
+OOMScoreAdjust=200
+
+[Install]
+WantedBy=multi-user.target

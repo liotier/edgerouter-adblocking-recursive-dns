@@ -1,0 +1,111 @@
+From 27669d86ef68e4fffec922356acab8636319664e Mon Sep 17 00:00:00 2001
+From: Your Name <you@example.invalid>
+Date: Fri, 11 Dec 2026 01:15:16 +0100
+Subject: [PATCH] Avoid a linear scan in lookup_domain() when a query suffix
+ matches nothing.
+
+lookup_domain() searches the sorted server array for the longest matching
+suffix of the query. When the binary search ends without a match at the
+current suffix, the code looks for the next shorter domain length by walking
+every following array entry of the same domain_len, until one differs.
+
+With a few thousand entries this is invisible. With a blocklist of about a
+million local=/domain/ entries, the entries of one length number tens of
+thousands, and every non-matching suffix of every query walks them: measured
+on a 1.17 million entry list, a query for www.google.com walks 34,521 entries
+and api.openstreetmap.org 119,903, in addition to the binary search itself
+(26 to 163 comparisons). On a 1 GHz in-order MIPS router this costs 6.7 ms of
+CPU per query for a name that is not listed, against 0.17 ms with a short
+list.
+
+build_server_array() already sorts the array, so compute once, per array
+build, the index of the first entry after i whose domain_len differs from that
+of entry i (4 bytes per entry), and use it in lookup_domain() in place of the
+walk. The walk stays as a fallback if the table could not be allocated.
+The result of the search is unchanged: the table holds exactly the index the
+loop would have stopped at.
+
+Tested by comparing complete replies of unpatched and patched builds for
+25,000 queries (listed names, subdomains, parents, random two-label and deep
+names, every name length) and for names around address=, nested server=,
+wildcard and nodots entries: no difference.
+---
+ src/domain-match.c | 46 ++++++++++++++++++++++++++++++++++++++++------
+ 1 file changed, 40 insertions(+), 6 deletions(-)
+
+diff --git a/src/domain-match.c b/src/domain-match.c
+index d3ab6b3..6aedcc3 100644
+--- a/src/domain-match.c
++++ b/src/domain-match.c
+@@ -23,6 +23,14 @@ static int order_servers(struct server *s, struct server *s2);
+ /* If the server is USE_RESOLV or LITERAL_ADDRESS, it lives on the local_domains chain. */
+ #define SERV_IS_LOCAL (SERV_USE_RESOLV | SERV_LITERAL_ADDRESS)
+ 
++/* The server array is sorted by decreasing domain length. next_diff[i] is the index of the first entry
++   after i whose domain_len differs from that of entry i (daemon->serverarraysz if there is none). When
++   a query suffix matches nothing, lookup_domain() uses it to jump to the next shorter length instead of
++   walking every remaining entry of the same length: with a list of a million local= entries that walk
++   was tens of thousands of entries per query. */
++static int *next_diff = NULL;
++static int next_diff_sz = 0;
++
+ void build_server_array(void)
+ {
+   struct server *serv;
+@@ -88,6 +96,26 @@ void build_server_array(void)
+   for (count = 0; count < daemon->serverarraysz; count++)
+     if (!(daemon->serverarray[count]->flags & SERV_IS_LOCAL))
+       daemon->serverarray[count]->arrayposn = count;
++
++  if (next_diff)
++    {
++      free(next_diff);
++      next_diff = NULL;
++    }
++  next_diff_sz = 0;
++
++  if (daemon->serverarraysz > 0 &&
++      (next_diff = whine_malloc(daemon->serverarraysz * sizeof(int))))
++    {
++      next_diff_sz = daemon->serverarraysz;
++      for (count = daemon->serverarraysz - 1; count >= 0; count--)
++	if (count == daemon->serverarraysz - 1)
++	  next_diff[count] = daemon->serverarraysz;
++	else if (daemon->serverarray[count+1]->domain_len != daemon->serverarray[count]->domain_len)
++	  next_diff[count] = count + 1;
++	else
++	  next_diff[count] = next_diff[count+1];
++    }
+ }
+ 
+ /* we're looking for the server whose domain is the longest exact match
+@@ -184,14 +212,20 @@ int lookup_domain(char *domain, int flags, int *lowout, int *highout)
+ 		     exits via the rc < 0 && high == try path above and this code is
+ 		     not executed. */
+ 		  ssize_t len, old = daemon->serverarray[try]->domain_len;
+-		  while (++try != daemon->serverarraysz)
++		  if (next_diff && next_diff_sz == daemon->serverarraysz)
+ 		    {
+-		      if (old != (len = daemon->serverarray[try]->domain_len))
+-			{
+-			  crop_query = qlen - len;
+-			  break;
+-			}
++		      if ((try = next_diff[try]) != daemon->serverarraysz)
++			crop_query = qlen - daemon->serverarray[try]->domain_len;
+ 		    }
++		  else
++		    while (++try != daemon->serverarraysz)
++		      {
++			if (old != (len = daemon->serverarray[try]->domain_len))
++			  {
++			    crop_query = qlen - len;
++			    break;
++			  }
++		      }
+ 		  break;
+ 		}
+ 	      low = try;
+-- 
+2.43.0
+

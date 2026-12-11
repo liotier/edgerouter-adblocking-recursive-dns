@@ -1,0 +1,4 @@
+#!/bin/bash
+# Installed as /config/scripts/post-config.d/localdns.sh by install.sh (EdgeOS runs it at every boot, after the config is loaded).
+[ -x @HOME@/bin/localdns-boot.sh ] && LOCALDNS_HOME=@HOME@ exec @HOME@/bin/localdns-boot.sh
+exit 0

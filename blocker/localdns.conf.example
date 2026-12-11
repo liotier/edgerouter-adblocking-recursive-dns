@@ -1,0 +1,17 @@
+# localdns.conf - optional settings for blocker-update.sh, plain VAR=value lines (no spaces
+# around "="). Values set here override the environment. Everything has a default.
+#
+# Sanity limits: a new list outside these bounds is refused and the previous list stays in service.
+#MIN_TOTAL=300000        # fewest entries accepted
+#MAX_TOTAL=3000000       # most entries accepted
+#MAX_SHRINK_PCT=30       # refuse a list that shrinks by more than this many percent
+#MAX_GROW_PCT=50         # refuse a list that grows by more than this many percent
+#
+# Where blocked-name overrides and allowed names are resolved (the Unbound instance):
+#UPSTREAM=127.0.0.1#5335
+#PROBE_PORT=5301         # port of the blocker, probed after a restart
+#PROBE_TRIES=60          # 2 s apart: how long to wait for the restarted blocker (loading takes ~10 s)
+#
+# Self-test (bin/localdns-selftest.sh): names used for the DNSSEC checks
+#SELFTEST_SIGNED=nlnetlabs.nl
+#SELFTEST_BOGUS=sigfail.verteiltesysteme.net

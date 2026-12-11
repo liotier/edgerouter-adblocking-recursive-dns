@@ -1,0 +1,14 @@
+[Unit]
+Description=localdns: refresh the blocklist, restart the blocker and verify it
+After=network-online.target localdns-unbound.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=@HOME@/bin/blocker-update.sh apply
+# A build takes about 3 minutes of one core on the ER-6P: run it behind everything else.
+Nice=19
+IOSchedulingClass=idle
+TimeoutStartSec=1800
+# If memory runs short, the builder's sort and awk go first.
+OOMScoreAdjust=800

@@ -1,0 +1,44 @@
+--- dnsmasq-2.91-orig/src/domain-match.c	2025-03-14 16:09:35.000000000 +0100
++++ dnsmasq-2.91/src/domain-match.c	2026-12-11 01:11:47.829877087 +0100
+@@ -108,6 +108,7 @@
+   int try, high, low = 0;
+   int nlow = 0, nhigh = 0;
+   char *cp, *qdomain = domain;
++  unsigned long scan = 0, steps = 0, iters = 0;   /* instrumentation */
+ 
+   /* may be no configured servers. */
+   if (daemon->serverarraysz == 0)
+@@ -133,12 +134,12 @@
+ 	 search string to the size of the largest remaining server
+ 	 when this match fails. */
+       high = daemon->serverarraysz;
+-      crop_query = 1;
++      crop_query = 1; iters++;
+       
+       /* binary search */
+       while (1) 
+ 	{
+-	  try = (low + high)/2;
++	  try = (low + high)/2; steps++;
+ 
+ 	  if ((rc = order(qdomain, qlen, daemon->serverarray[try])) == 0)
+ 	    break;
+@@ -172,7 +173,7 @@
+ 		     not executed. */
+ 		  ssize_t len, old = daemon->serverarray[try]->domain_len;
+ 		  while (++try != daemon->serverarraysz)
+-		    {
++		    { scan++;
+ 		      if (old != (len = daemon->serverarray[try]->domain_len))
+ 			{
+ 			  crop_query = qlen - len;
+@@ -247,6 +248,9 @@
+       (nlow == nhigh || daemon->serverarray[nlow]->domain_len == 0))
+     filter_servers(daemon->serverarraysz-1, flags, &nlow, &nhigh);
+   
++  if (daemon->serverarraysz > 1000)
++    fprintf(stderr, "LOOKUP %s iters=%lu steps=%lu scan=%lu\n", domain, iters, steps, scan);
++
+   if (lowout)
+     *lowout = nlow;
+   

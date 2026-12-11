@@ -1,0 +1,30 @@
+# Unbound configuration for the router-local resolver. @HOME@ is replaced by the installer.
+# Tested with Debian stretch's unbound 1.6.0 (see docs/deployment.md). Loopback only, port 5335.
+server:
+    directory: "@HOME@/var"
+    username: ""
+    chroot: ""
+    pidfile: "/run/localdns-unbound.pid"
+    do-daemonize: no
+    verbosity: 1
+    interface: 127.0.0.1@5335
+    access-control: 127.0.0.0/8 allow
+    do-ip4: yes
+    do-ip6: no
+    edns-buffer-size: 1232
+    num-threads: 2
+    msg-cache-size: 16m
+    rrset-cache-size: 32m
+    key-cache-size: 4m
+    neg-cache-size: 4m
+    prefetch: yes
+    qname-minimisation: yes
+    hide-identity: yes
+    hide-version: yes
+    # Root zone KSK-2024 (key tag 38696) as a DS record, pinned inline. This is a fixed anchor: when the
+    # root zone publishes a new KSK, a second DS line must be added here (docs/operations.md).
+    trust-anchor: ". DS 38696 8 2 683D2D0ACB8C9B712A1948B27F741219298D0A450D612C483AF444A4C0FB2B16"
+
+# Debian's 1.6.0 defaults to a control socket on 127.0.0.1:8953 that needs keys we do not create.
+remote-control:
+    control-enable: no

@@ -1,0 +1,4 @@
+# allow.txt - domains that must always resolve, one per line (no wildcards, no schemes).
+# A name listed here is exempt from blocking even when a parent domain is on a blocklist;
+# its subdomains are exempt too. Example:
+#example.com

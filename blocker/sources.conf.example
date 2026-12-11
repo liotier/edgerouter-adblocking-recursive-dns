@@ -1,0 +1,29 @@
+# sources.conf - the blocklists the router builds its blocker list from.
+# Copy of sources.conf.example; THIS file is yours and is never overwritten by the installer.
+#
+# Format, one source per line, four fields separated by blanks:
+#   name  format  min_entries  url
+#     name         short label; the same name on several lines = mirrors, the first one that works wins
+#     format       hosts  ("0.0.0.0 example.com" lines)
+#                  abp    (Adblock Plus style "||example.com^" lines)
+#                  plain  (one domain per line)
+#     min_entries  a download that parses to fewer names than this is rejected and the last good
+#                  copy is used instead (protects against truncated or error pages)
+#     url          http(s) address
+# Lines starting with # and empty lines are ignored. The host name of every URL listed here is
+# automatically exempt from blocking, so that a list can never block its own update.
+#
+# After an edit, run:  <home>/bin/blocker-update.sh build   (look at the result, no restart)
+#                 or:  systemctl start localdns-blocker-update.service   (build, restart, verify)
+
+stevenblack hosts 50000  https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts
+oisd        abp   150000 https://big.oisd.nl
+adguarddns  plain 100000 https://v.firebog.net/hosts/AdguardDNS.txt
+multi       abp   100000 https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/multi.txt
+multi       abp   100000 https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/multi.txt
+tif         abp   400000 https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/tif.txt
+tif         abp   400000 https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/tif.txt
+
+# Smaller alternative to the full threat-intelligence feed (about 265 000 names instead of 827 000):
+#tif         abp   200000 https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/tif.medium.txt
+#tif         abp   200000 https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/tif.medium.txt

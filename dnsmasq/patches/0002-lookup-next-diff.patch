@@ -1,0 +1,71 @@
+--- dnsmasq-2.91-orig/src/domain-match.c	2025-03-14 16:09:35.000000000 +0100
++++ dnsmasq-2.91/src/domain-match.c	2026-12-11 00:20:16.705339925 +0100
+@@ -23,6 +23,14 @@
+ /* If the server is USE_RESOLV or LITERAL_ADDRES, it lives on the local_domains chain. */
+ #define SERV_IS_LOCAL (SERV_USE_RESOLV | SERV_LITERAL_ADDRESS)
+ 
++/* Local patch: for every query suffix that matched nothing, lookup_domain() used to walk all the
++   following array entries of the same domain length to find the next shorter length: a linear
++   scan of tens of thousands of entries per query with a list of 1 M local= entries. Precompute
++   the answer once per array build: next_diff[i] is the first index after i whose domain_len
++   differs from that of entry i (the array size if there is none). */
++static int *next_diff = NULL;
++static int next_diff_sz = 0;
++
+ void build_server_array(void)
+ {
+   struct server *serv;
+@@ -86,6 +94,26 @@
+   for (count = 0; count < daemon->serverarraysz; count++)
+     if (!(daemon->serverarray[count]->flags & SERV_IS_LOCAL))
+       daemon->serverarray[count]->arrayposn = count;
++
++  if (next_diff)
++    {
++      free(next_diff);
++      next_diff = NULL;
++    }
++  next_diff_sz = 0;
++  
++  if (daemon->serverarraysz > 0 &&
++      (next_diff = whine_malloc(daemon->serverarraysz * sizeof(int))))
++    {
++      next_diff_sz = daemon->serverarraysz;
++      for (count = daemon->serverarraysz - 1; count >= 0; count--)
++	if (count == daemon->serverarraysz - 1)
++	  next_diff[count] = daemon->serverarraysz;
++	else if (daemon->serverarray[count+1]->domain_len != daemon->serverarray[count]->domain_len)
++	  next_diff[count] = count + 1;
++	else
++	  next_diff[count] = next_diff[count+1];
++    }
+ }
+ 
+ /* we're looking for the server whose domain is the longest exact match
+@@ -171,14 +199,20 @@
+ 		     exits via the rc < 0 && high == try path above and this code is
+ 		     not executed. */
+ 		  ssize_t len, old = daemon->serverarray[try]->domain_len;
+-		  while (++try != daemon->serverarraysz)
++		  if (next_diff && next_diff_sz == daemon->serverarraysz)
+ 		    {
+-		      if (old != (len = daemon->serverarray[try]->domain_len))
+-			{
+-			  crop_query = qlen - len;
+-			  break;
+-			}
++		      if ((try = next_diff[try]) != daemon->serverarraysz)
++			crop_query = qlen - daemon->serverarray[try]->domain_len;
+ 		    }
++		  else
++		    while (++try != daemon->serverarraysz)
++		      {
++			if (old != (len = daemon->serverarray[try]->domain_len))
++			  {
++			    crop_query = qlen - len;
++			    break;
++			  }
++		      }
+ 		  break;
+ 		}
+ 	      low = try;

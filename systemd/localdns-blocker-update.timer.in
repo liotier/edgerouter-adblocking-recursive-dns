@@ -1,0 +1,12 @@
+[Unit]
+Description=localdns: daily blocklist refresh
+
+[Timer]
+# 04:xx, spread over 30 minutes. Persistent=true runs a missed run at the next start,
+# when the timer state survives (it does not when /var is volatile: then the next 04:xx run does it).
+OnCalendar=*-*-* 04:20:00
+RandomizedDelaySec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
