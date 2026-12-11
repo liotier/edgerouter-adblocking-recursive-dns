@@ -13,10 +13,11 @@ https://lists.thekelleys.org.uk/mailman/listinfo/dnsmasq-discuss). Plain text, n
 ```
 Subject: Re: [PATCH] Use binary search to find next shorter domain length in lookup_domain()
 
-Another data point for 9e457b1, from a different architecture: a Ubiquiti
-EdgeRouter 6P (Cavium Octeon III, 4 MIPS64 cores at 1 GHz, 32-bit
-big-endian userland), with 1.17 million local=/domain/ lines built from
-public blocklists, dnsmasq statically cross-built from 8c43e4d.
+Another data point for 9e457b1, from a different architecture: a
+Ubiquiti EdgeRouter 6P (Cavium Octeon III, 4 MIPS64 cores at 1 GHz,
+32-bit big-endian userland), with 1.17 million local=/domain/ lines
+built from public blocklists, dnsmasq statically cross-built from
+8c43e4d.
 
 Daemon CPU per query for a name that is not on the list (user + system
 from /proc/PID/stat over 1,000 queries, cache too small to help; both
@@ -31,10 +32,10 @@ builds on the same list, back to back, the first N lines for each size):
   1,000,000        5,750 us              220 us
   1,174,320        6,690 us              230 us
 
-Memory is unchanged at about 50 bytes per entry (58.6 MB peak at full size).
-The build runs on the router as a separate blocking instance under systemd,
-and gives the expected answers there: NXDOMAIN for listed names and for a
-subdomain of one, normal answers for other names.
+Memory is unchanged at about 50 bytes per entry (58.6 MB peak at full
+size). The build runs on the router as a separate blocking instance
+under systemd, and gives the expected answers there: NXDOMAIN for listed
+names and for a subdomain of one, normal answers for other names.
 
 Before the fix, instrumented on a similar list, the walk visited 8,600
 to 120,000 entries per query for the ordinary names we tried, which
