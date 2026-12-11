@@ -22,6 +22,12 @@ many of them by asking the obvious question.
 - **Do not scale benchmarks across architectures.** A 3.4 times CPU ratio applied to an x86 figure predicted
   0.6 ms on the router; the router measured 6.7 ms. Memory latency on an in-order core does not scale like
   clock speed.
+- **A check that compares an output with a checksum the same run just wrote proves nothing.** The first CI
+  "reproducibility" step did exactly that, and was green for a reason unrelated to reproducibility. Compare with
+  a value fixed beforehand (a committed file), and make sure the check can fail.
+- **Reproducible means across machines, not across directories.** Two builds on one host agreed; GitHub's runner
+  produced a different source archive, because file modes followed the user's umask. Normalize what the build
+  host leaks (modes, owners, times, order).
 - **Measure the cause, not the symptom.** Counters in the suspect function turned "the per-query cost grows
   with the list" into "this loop visits 34,521 entries for `www.google.com`". Then the fix was obvious.
 

@@ -1,47 +1,49 @@
 # Releasing
 
-A release carries the blocker binary, its checksum and its GPL source archive, all produced by
-`build/dnsmasq/build-static.sh` (`make binary`). Releases are pre-releases until the binary has passed the
-runbook's on-router checks ([guide/deployment.md](guide/deployment.md), phase A, steps 5 and 6).
+A release carries the blocker binary, the source archive it was compiled from (dnsmasq is GPL) and their
+two `.sha256` files. Releases are pre-releases until the binary has passed the runbook's on-router checks
+([guide/deployment.md](guide/deployment.md), phase A, steps 5 and 6).
 
-Cloud Claude Code sessions cannot create releases (HTTP 403 from the session's GitHub gateway). The session
-prepares; the owner publishes.
+Cloud Claude Code sessions cannot create releases (HTTP 403 from the session's GitHub gateway, even with an
+admin token). A session prepares; the owner publishes from a workstation with
+[`build/release.sh`](../build/release.sh).
 
-## 1. The session prepares
+## 1. Prepared in the repository (by a session)
 
-1. Build (`make binary`), `make check-binary`, and check that CI's `blocker-binary` job passed on the commit
-   to release (it rebuilds the binary on GitHub and compares the checksum).
-2. Write the release notes: status (pre-release or not, and why), the assets with their SHA-256, the upstream
-   commit and its signing key, how to verify, licences. The notes of v0.1.0 are the model.
-3. Hand the owner the three files and the notes, and the target (the branch, or a commit id).
+1. The build pinned in `build/dnsmasq/UPSTREAM`, its checksums committed in `localdns/dist/` (`make binary`
+   writes them), and CI green: its `make reproduce` step rebuilds on GitHub and fails if a checksum changes.
+2. The notes in `docs/releases/<tag>.md`: first line `# <title>`, then the status (pre-release or not, and
+   why), the assets with their SHA-256, the upstream commit and its signing key, how to verify, licences.
+   [v0.1.0](releases/v0.1.0.md) is the model.
 
-## 2. The owner publishes
+## 2. Published from a workstation (by the owner)
 
-Get the files: from the session, or from the CI run (Actions, the run of the target commit, Artifacts,
-`dnsmasq-mips-static`, a zip of the three files). Then check them:
-
-```bash
-sha256sum -c dnsmasq-*-mips-static.sha256
-sha256sum dnsmasq-*-source.tar.gz        # compare with the notes
-```
-
-**On the web**: https://github.com/liotier/edgerouter-adblocking-recursive-dns/releases/new
-
-1. "Choose a tag": type the new tag (e.g. `v0.1.0`), then "Create new tag ... on publish".
-2. "Target": the branch (today `claude/blissful-fermat-vocoqs`, while work happens there).
-3. Title and description: paste from the notes file.
-4. Attach the three files (drag and drop): the binary, its `.sha256`, the source archive.
-5. Tick "Set as a pre-release" unless the router checks have passed.
-6. "Publish release".
-
-**Or with `gh`** on a workstation logged in to GitHub, from the folder holding the files:
+Needs `git`, `gh` logged in to GitHub (`gh auth login`), and `docker` or `podman` usable without `sudo`.
 
 ```bash
-gh release create v0.1.0 --repo liotier/edgerouter-adblocking-recursive-dns --target claude/blissful-fermat-vocoqs --prerelease --title "TITLE" --notes-file release-notes-v0.1.0.md dnsmasq-*-mips-static dnsmasq-*-mips-static.sha256 dnsmasq-*-source.tar.gz
+curl -fsSLO https://raw.githubusercontent.com/liotier/edgerouter-adblocking-recursive-dns/claude/blissful-fermat-vocoqs/build/release.sh
+less release.sh
+DRY_RUN=1 bash release.sh v0.1.0
+bash release.sh v0.1.0
 ```
+
+What it does:
+1. checks the prerequisites and that the release does not exist yet;
+2. clones the branch into a temporary directory;
+3. builds in a clean `ubuntu:24.04` container ([`build/container-build.sh`](../build/container-build.sh): the
+   cross toolchain, then `build/dnsmasq/build-static.sh`, which verifies the upstream commit's signature);
+4. **stops unless every committed checksum is reproduced**, file for file;
+5. shows what it is about to publish and asks for confirmation (`DRY_RUN=1` stops before this, `YES=1` skips it);
+6. creates the release at the cloned commit (a pre-release unless `FINAL=1`) with the four files;
+7. downloads the published assets and checks them.
+
+If step 4 fails, nothing is published: the toolchain versions it printed differ from those in
+[guide/building.md](guide/building.md) (Ubuntu updated a cross package), or the source changed. Then a session
+rebuilds, commits the new checksums with an explanation, and the release is attempted again.
 
 ## 3. Afterwards
 
-- A session can then read the release and download its assets to check the hashes (reading is allowed).
-- Promote a pre-release once the router checks pass: `gh release edit v0.1.0 --repo liotier/edgerouter-adblocking-recursive-dns --prerelease=false`,
-  or "Edit" on the release page and untick the box.
+- A session can read the release and download its assets to check them (reading is allowed).
+- Promote a pre-release once the router checks pass:
+  `gh release edit v0.1.0 --repo liotier/edgerouter-adblocking-recursive-dns --prerelease=false`.
+- The release's links point at the tag, so they keep working after the branch is tidied into `main`.

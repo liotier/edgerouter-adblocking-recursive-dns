@@ -1,13 +1,14 @@
 # Convenience targets for the build host. Nothing here runs on the router.
-SCRIPTS := localdns/blocker/*.sh localdns/install/*.sh localdns/bin/*.sh build/dnsmasq/build-static.sh \
+SCRIPTS := localdns/blocker/*.sh localdns/install/*.sh localdns/bin/*.sh build/dnsmasq/build-static.sh build/*.sh \
            bench/*.sh tests/*.sh République-ER6P-configuration/tools/*.sh
 
-.PHONY: help lint test binary check-binary
+.PHONY: help lint test binary check-binary reproduce
 help:
 	@echo "make lint          bash -n and shellcheck on every script"
 	@echo "make test          updater and sanitizer test suites (DNSMASQ_TEST_BIN=/usr/sbin/dnsmasq adds the apply tests)"
 	@echo "make binary        cross-build localdns/dist/dnsmasq-<version>-mips-static from the pinned upstream commit"
-	@echo "make check-binary  verify the checksum of the built binary"
+	@echo "make check-binary  verify the files in localdns/dist/ against their .sha256 files"
+	@echo "make reproduce     rebuild, then fail if any tracked checksum in localdns/dist/ changed"
 
 lint:
 	for f in $(SCRIPTS); do bash -n "$$f" || exit 1; done
@@ -21,4 +22,8 @@ binary:
 	build/dnsmasq/build-static.sh
 
 check-binary:
-	cd localdns/dist && sha256sum -c dnsmasq-*-mips-static.sha256
+	cd localdns/dist && sha256sum -c dnsmasq-*.sha256
+
+# The build rewrites the .sha256 files, so the meaningful test is that git sees no change in them.
+reproduce: binary
+	@git status --porcelain -- localdns/dist | grep . && { echo "NOT REPRODUCED: the build changed or added files above"; exit 1; } || echo "reproduced: localdns/dist/*.sha256 unchanged"

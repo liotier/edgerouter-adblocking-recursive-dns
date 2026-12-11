@@ -36,6 +36,7 @@ Output in `localdns/dist/`:
 | `dnsmasq-2.93-62-g8c43e4d-mips-static` | the binary (git-ignored: a release asset) |
 | `dnsmasq-2.93-62-g8c43e4d-mips-static.sha256` | its checksum (tracked) |
 | `dnsmasq-2.93-62-g8c43e4d-source.tar.gz` | the exact tree that was compiled (git-ignored: a release asset) |
+| `dnsmasq-2.93-62-g8c43e4d-source.tar.gz.sha256` | its checksum (tracked) |
 
 Offline: `GIT_DIR_CACHE=/path/to/a/clone KEYFILE=/path/to/srkgpg.txt build/dnsmasq/build-static.sh`. Another
 commit: `DNSMASQ_COMMIT=<40 hex digits>` (it must be signed by the pinned key). A native build, to run the
@@ -58,12 +59,15 @@ Two builds in separate directories on 2026-12-11 produced identical bytes:
 | C library | `libc6-dev-mips-cross` 2.39 |
 | Commit | `8c43e4da4c92fab144c04d9805d76cd95bc18fab` |
 | Binary | SHA-256 `e78c4119680011b980bad0d8937fb50798f5752950c334623aaca89e02082ea7` |
-| Source archive | SHA-256 `3dff03da3c155f1887a59133cb0bcd78f5ac740fdb65218cdda60a19bf8161fc` |
+| Source archive | SHA-256 `03a453d0d7c294f654f7ce17229b0209fa23020c2b2159c82a631927a7088a0b` (modes normalized since 2026-12-11) |
 
-The CI workflow rebuilds the binary on GitHub's `ubuntu-24.04` runner and compares it with the committed
-`.sha256`: same bytes on its first runs (2026-12-11, runs 48770569596 and 48770650158), so the build is
-reproducible across machines, not only across directories. A different toolchain gives a different, equally
-valid binary: compare behaviour (the tests below), not hashes.
+GitHub's `ubuntu-24.04` runner gave the same binary on 2026-12-11 (checked by downloading the CI artifact of
+run 48770650158 and hashing it). The source archive did **not** match at first: `git archive` writes modes 664
+and 775, and extraction keeps them for root but applies the umask for other users, so the archive's modes
+depended on who built it. The script now normalizes modes (`tar --mode=u+rwX,go+rX,go-w`). Since then CI runs
+`make reproduce`, which rebuilds and fails if any tracked `.sha256` in `localdns/dist/` changes (the earlier
+CI step compared the binary with a checksum the build had just rewritten, which could not fail). A different
+toolchain gives a different, equally valid binary: compare behaviour (the tests below), not hashes.
 
 ## Static glibc and NSS
 
@@ -84,7 +88,7 @@ it has not been tried.
 
 ## Checks
 
-- `make check-binary`: the checksum.
+- `make check-binary`: the files against their checksums; `make reproduce`: rebuild and compare with the committed checksums.
 - `file localdns/dist/dnsmasq-*-mips-static`: "ELF 32-bit MSB executable, MIPS, MIPS32 rel2, statically linked".
 - Under qemu-user, unprivileged, the way the router runs it (as in CI):
   `sudo setpriv --reuid=65534 --regid=65534 --clear-groups qemu-mips ./dnsmasq-...-mips-static -k --user= --group= --pid-file= --port=5399 --listen-address=127.0.0.1 --no-resolv --conf-file=blk.conf`

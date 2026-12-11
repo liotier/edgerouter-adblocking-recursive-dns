@@ -267,5 +267,5 @@ subdomain. Privileges are now dropped by systemd (`User=nobody`), which uses the
 `8c43e4da4c92fab144c04d9805d76cd95bc18fab` (2.93-62-g8c43e4d), whose OpenPGP signature verifies against Simon
 Kelley's key: static, o32 big-endian MIPS32r2 (ELF flags `0x70001007`, as the router's own binaries),
 SHA-256 `e78c4119680011b980bad0d8937fb50798f5752950c334623aaca89e02082ea7`, reproducible (two builds in separate
-directories of the sandbox, and GitHub's CI runner, gave the same bytes). Besides the scan fix, it carries the post-2.93 security fixes
+directories of the sandbox, and GitHub's CI runner, gave the same bytes; checked by hashing the CI artifact). Besides the scan fix, it carries the post-2.93 security fixes
 ([upstream/dnsmasq/README.md](../../upstream/dnsmasq/README.md)).

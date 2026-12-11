@@ -1,4 +1,5 @@
-# Continuous integration. First run on GitHub: 2026-12-11, both jobs green (run 48770569596).
+# Continuous integration. First run on GitHub: 2026-12-11. Until commit "Make the reproducibility check able to
+# fail", the blocker-binary job compared the binary with a checksum the build had just rewritten (vacuous).
 name: ci
 on:
   push:
@@ -30,10 +31,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install the cross toolchain
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-mips-linux-gnu libc6-dev-mips-cross binutils-mips-linux-gnu qemu-user ldnsutils
-      - name: Build
-        run: build/dnsmasq/build-static.sh
-      - name: Same bytes as the committed checksum
-        run: make check-binary
+      - name: Build, and fail if the committed checksums change (binary and source archive)
+        run: make reproduce
       - name: Smoke test under qemu, unprivileged, no NSS lookup
         run: |
           B=$(ls localdns/dist/dnsmasq-*-mips-static)
@@ -50,3 +49,4 @@ jobs:
             localdns/dist/dnsmasq-*-mips-static
             localdns/dist/dnsmasq-*-mips-static.sha256
             localdns/dist/dnsmasq-*-source.tar.gz
+            localdns/dist/dnsmasq-*-source.tar.gz.sha256

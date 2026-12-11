@@ -55,7 +55,8 @@ Other EdgeRouters and other Linux routers: [docs/guide/other-routers.md](docs/gu
 make lint            # bash -n and ShellCheck on every script
 make test            # updater and sanitizer test suites
 make binary          # cross-build the blocker from the pinned, signed upstream commit
-make check-binary    # the checksum committed in localdns/dist/
+make check-binary    # the files in localdns/dist/ against their .sha256 files
+make reproduce       # rebuild and fail if a committed checksum changes
 ```
 
 ## Licence

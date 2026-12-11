@@ -22,6 +22,7 @@
 #   dnsmasq-<describe>-mips-static          e.g. dnsmasq-2.93-62-g8c43e4d-mips-static
 #   dnsmasq-<describe>-mips-static.sha256
 #   dnsmasq-<describe>-source.tar.gz         the exact tree that was compiled (plus any patches applied)
+#   dnsmasq-<describe>-source.tar.gz.sha256
 set -euo pipefail
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 REPO=$(cd "$HERE/../.." && pwd)
@@ -81,8 +82,12 @@ VERSION_STR=$DESCRIBE$SUFFIX
 # git archive leaves VERSION as an unexpanded "$Format:%d$" outside a tag; bld/get-version then prints
 # UNKNOWN. Writing the describe string there is upstream's own mechanism (get-version cats the file).
 echo "$VERSION_STR" > "$SRCDIR/VERSION"
+# Deterministic archive: sorted names, the commit's time, root ownership, and normalized modes (git archive
+# writes 664/775 and the extraction applies the umask only for non-root users, so modes differ between hosts).
+SRC_TGZ=$DIST/dnsmasq-$VERSION_STR-source.tar.gz
 tar --sort=name --mtime="@$(git -C "$CACHE" log -1 --format=%ct "$COMMIT")" --owner=0 --group=0 --numeric-owner \
-    -C "$WORK" -cf - "dnsmasq-$DESCRIBE" | gzip -n -9 > "$DIST/dnsmasq-$VERSION_STR-source.tar.gz"
+    --mode='u+rwX,go+rX,go-w' -C "$WORK" -cf - "dnsmasq-$DESCRIBE" | gzip -n -9 > "$SRC_TGZ"
+( cd "$DIST" && sha256sum "$(basename "$SRC_TGZ")" > "$(basename "$SRC_TGZ").sha256" )
 
 # ---- 5. build: a DNS forwarder only (no DHCP, TFTP, scripts, DBus, ...)
 ARCH=${CROSS%%-*}; ARCH=${ARCH:-$(uname -m)}        # mips, mipsel, ... or the host's
@@ -100,5 +105,5 @@ if command -v readelf >/dev/null 2>&1; then
   readelf -h "$OUT" | grep -E 'Class|Data|Machine|Flags' || true
   if readelf -d "$OUT" 2>&1 | grep -q NEEDED; then die "binary is not static"; else echo "static: no NEEDED entries"; fi
 fi
-echo "source archive: $DIST/dnsmasq-$VERSION_STR-source.tar.gz"
+echo "source archive: $SRC_TGZ"; cat "$SRC_TGZ.sha256"
 echo "(build tree kept in $WORK)"
