@@ -45,7 +45,7 @@ fix precomputed, for each entry, the index of the next shorter one: one
 read per missed suffix where the binary search takes about 15. A CPU on
 which each entry of the old walk cost 150 ns is where that difference
 could show, and it does not: on the router our fix measured 160 to 200
-us per query at every size (on the earlier list), master 160 to 230 us,
+us per query at every size (on that similar list), master 160 to 230 us,
 against 160 to 180 us for the stock build with only 1,000 entries. The
 gap is at most three ticks of the 10 ms clock over 1,000 queries,
 between different lists and days. On x86 both measured the same and gave
