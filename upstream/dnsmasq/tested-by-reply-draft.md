@@ -39,9 +39,11 @@ subdomain of one, normal answers for other names.
 Before the fix, instrumented on a similar list, the walk visited 8,600
 to 120,000 entries per query for the ordinary names we tried, which
 implies about 150 ns per entry on this router. We had reached the same diagnosis independently and only found
-this thread afterwards; our table-based variant measured the same as
-master on x86, with identical replies on 25,000 queries, so there is
-nothing to add but the numbers.
+this thread afterwards. Our own fix precomputed, for each entry, the
+index of the next shorter one. On x86 it measured the same as master and
+gave identical replies on 25,000 queries, but it needs a table of 4 bytes
+per entry (4.7 MB here) where the binary search needs nothing, so we are
+not proposing it.
 
 Thanks,
 <NAME>
