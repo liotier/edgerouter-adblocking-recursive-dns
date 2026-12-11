@@ -76,6 +76,9 @@ while read -r sum path; do [ -n "$sum" ] && dpkg-deb -x "$CACHE/$(basename "$pat
 printf 'passwd: compat\ngroup: compat\nshadow: compat\nhosts: files dns\n' > "$SYS/etc/nsswitch.conf"
 printf 'root:x:0:0:root:/root:/bin/bash\nnobody:x:65534:65534:nobody:/nonexistent:/usr/sbin/nologin\n' > "$SYS/etc/passwd"
 printf 'root:x:0:\nnogroup:x:65534:\n' > "$SYS/etc/group"
+# With -L, a path missing from the sysroot falls back to the host's: without this, the MIPS loader of glibc 2.24
+# reads the host's x86 /etc/ld.so.cache (seen with qemu -strace). An empty cache counts as none.
+: > "$SYS/etc/ld.so.cache"
 
 # ---------------------------------------------------------------- 1. install.sh in a fake root
 H=$W/home; FR=$W/fakeroot
@@ -99,12 +102,13 @@ uid=$(awk -F: -v u="$U_USER" '$1 == u {print $3}' "$SYS/etc/passwd"); gid=$(awk 
 
 # Run a command line of the unit (MIPS binary + arguments) under qemu with the router's libraries.
 mips() { qemu-mips -L "$SYS" -E LD_LIBRARY_PATH="$U_LIBS" "$@"; }
+# On a failure: the same command again under qemu's syscall trace, last lines (where did it stop ?)
+diagnose() { echo "      qemu -strace, last lines:"; qemu-mips -strace -L "$SYS" -E LD_LIBRARY_PATH="$U_LIBS" "$@" 2>&1 | tail -n 15 | sed 's/^/        /'; }
 as_unit() { ( ulimit -n "${U_NOFILE:-1024}"; exec setpriv --reuid="$uid" --regid="$gid" --clear-groups qemu-mips -L "$SYS" -E LD_LIBRARY_PATH="$U_LIBS" "$@" ); }
 
 # ---------------------------------------------------------------- 2. the installer's check, as root
-# shellcheck disable=SC2086
 if r=$(mips "$H/unbound/root/usr/sbin/unbound-checkconf" "$H/etc/unbound.conf" 2>&1); then ok "installer's check (root): $r"
-else fail "installer's check (root): $r"; fi
+else fail "installer's check (root): $r"; diagnose "$H/unbound/root/usr/sbin/unbound-checkconf" "$H/etc/unbound.conf"; fi
 
 # ---------------------------------------------------------------- 3. the unit's commands, as its user
 # shellcheck disable=SC2086
@@ -129,7 +133,7 @@ else fail "ExecStart as $U_USER: no answer on 127.0.0.1:$port"; sed 's/^/      /
 ids=$(awk '/^Uid:/ {print $2, $3, $4, $5}' "/proc/$UPID/status" 2>/dev/null)
 if [ "$ids" = "$uid $uid $uid $uid" ]; then ok "the resolver process runs with uid $uid"; else fail "the resolver process has uids '$ids', expected $uid"; fi
 # Debian's build logs to syslog; stderr carries only what goes wrong before logging is set up.
-if grep -qiE 'error|fatal|warning' "$W/unbound.log"; then fail "Unbound wrote a problem to stderr:"; sed 's/^/      /' "$W/unbound.log"
+if grep -qiE 'error|fatal|warning|signal|segmentation' "$W/unbound.log"; then fail "Unbound wrote a problem to stderr:"; sed 's/^/      /' "$W/unbound.log"
 else ok "nothing alarming on Unbound's stderr ($(wc -l < "$W/unbound.log") lines; it logs to syslog)"; fi
 stop_unbound
 if port_used "$port"; then fail "port $port still held after Unbound was stopped"; else ok "Unbound stopped, port $port released"; fi
