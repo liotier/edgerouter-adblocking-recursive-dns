@@ -104,7 +104,8 @@ uid=$(awk -F: -v u="$U_USER" '$1 == u {print $3}' "$SYS/etc/passwd"); gid=$(awk 
 mips() { qemu-mips -L "$SYS" -E LD_LIBRARY_PATH="$U_LIBS" "$@"; }
 # On a failure: the same command again under qemu's syscall trace, last lines (where did it stop ?)
 diagnose() { echo "      qemu -strace, last lines:"; qemu-mips -strace -L "$SYS" -E LD_LIBRARY_PATH="$U_LIBS" "$@" 2>&1 | tail -n 15 | sed 's/^/        /'; }
-as_unit() { ( ulimit -n "${U_NOFILE:-1024}"; exec setpriv --reuid="$uid" --regid="$gid" --clear-groups qemu-mips -L "$SYS" -E LD_LIBRARY_PATH="$U_LIBS" "$@" ); }
+# as systemd runs a system unit: from /, with the unit's descriptor limit, as its user
+as_unit() { ( cd / || exit 1; ulimit -n "${U_NOFILE:-1024}"; exec setpriv --reuid="$uid" --regid="$gid" --clear-groups qemu-mips -L "$SYS" -E LD_LIBRARY_PATH="$U_LIBS" "$@" ); }
 
 # ---------------------------------------------------------------- 2. the installer's check, as root
 if r=$(mips "$H/unbound/root/usr/sbin/unbound-checkconf" "$H/etc/unbound.conf" 2>&1); then ok "installer's check (root): $r"
@@ -112,14 +113,14 @@ else fail "installer's check (root): $r"; diagnose "$H/unbound/root/usr/sbin/unb
 
 # ---------------------------------------------------------------- 3. the unit's commands, as its user
 # shellcheck disable=SC2086
-if r=$(as_unit $U_PRE 2>&1); then ok "ExecStartPre as $U_USER: $r"
+if r=$(as_unit $U_PRE 2>&1) && ! grep -qE 'error:|fatal' <<< "$r"; then ok "ExecStartPre as $U_USER: $r"
 else fail "ExecStartPre as $U_USER: $r"; fi
 port=$(sed -n 's/^ *interface: *127\.0\.0\.1@\([0-9]*\).*/\1/p' "$H/etc/unbound.conf" | head -1)
 [ -n "$port" ] || die "no interface: 127.0.0.1@PORT line in unbound.conf"
 # the answer must come from this Unbound: nothing may hold the port before it starts
 port_used "$port" && die "UDP port $port is already in use on this machine: stop that process first"
 # shellcheck disable=SC2086
-( ulimit -n "${U_NOFILE:-1024}"; exec setpriv --reuid="$uid" --regid="$gid" --clear-groups \
+( cd / || exit 1; ulimit -n "${U_NOFILE:-1024}"; exec setpriv --reuid="$uid" --regid="$gid" --clear-groups \
     qemu-mips -L "$SYS" -E LD_LIBRARY_PATH="$U_LIBS" $U_START ) > "$W/unbound.log" 2>&1 &
 UPID=$!
 answered=0
