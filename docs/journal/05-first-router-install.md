@@ -50,5 +50,28 @@ Four traps in writing it, all in the test, not the product:
   the test had inherited a working directory systemd never gives a system unit. It now runs the unit's
   commands from `/`, and an `error:` line fails the check whatever the exit status.
 
-**Not yet known.** Everything after the install: the updater on the router, the daemons as `nobody` under the
-real systemd 232, the self-test, and the benchmark. Next: the same script, pointed at the corrected kit.
+**Second run** (16:55 to 17:08 CET, kit at `c6c4576`, release binary of v0.1.0): 17 PASS, 1 FAIL.
+
+- The installer updated `etc/unbound.conf` ("never edited; the shipped version changed"), kept the owner's
+  `sources.conf`, and its check passed. Both daemons started under systemd 232 as uid and gid 65534.
+- The updater, started through its unit, fetched five sources (two from the pilot's cache unchanged, three
+  updated), built 1,174,320 entries in 216 s, restarted the blocker and probed it: "applied: blocker restarted
+  and answering".
+- The benchmark confirmed the prediction of journal 04 on the router: 160 to 230 µs per unlisted query at every
+  size for upstream's build, against 6,690 µs for the stock 2.85 at full size on the same list, run back to
+  back ([findings section 8](../findings/findings.md)). The stock figure reproduced the earlier measurement
+  within 1 %; the earlier "knee" did not, which turned out to be a property of the earlier list.
+- The EdgeOS dnsmasq kept its process and its configuration (hash) from start to end.
+- **The FAIL:** the self-test ran none of its checks: "drill not found (DRILL=env LD_LIBRARY_PATH=
+  /config/user-data/unbound-pilot/... drill)". Nothing in the kit writes that value: it is a pilot setting
+  left in root's shell (inferred: the owner was asked to find where). Two defects met there. The self-test
+  checked a command line as if it were a file name (`command -v "$DRILL"`), although it then uses `$DRILL` as a
+  command line; and the acceptance script let the operator's environment reach the scripts it tests. The
+  updater had not been affected: systemd starts services with an empty environment. Fixed: the self-test checks
+  that `$DRILL -v` runs; the acceptance script runs the kit's scripts under `env -i` with systemd's `PATH`, and
+  names the variables it ignored. `--check-only` (and a full run with `--no-update`) now also judges the
+  updater's last run, which it did not before.
+
+**Not yet known.** The self-test on the router (Unbound resolving and validating DNSSEC, the blocker's answers,
+the router's own resolver), and the first unattended refresh (04:37 on 2026-12-12). Then v0.1.1: the same
+binary with the corrected kit, notes prepared in [docs/releases/v0.1.1.md](../releases/v0.1.1.md).

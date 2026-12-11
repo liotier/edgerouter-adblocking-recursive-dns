@@ -36,6 +36,10 @@ many of them by asking the obvious question.
 - **"Never overwrite the user's file" must not mean "keep a generated file forever".** The installer kept the
   faulty `unbound.conf` it had generated itself, so a corrected kit would have failed the same way. A file still
   identical to the previously shipped example was never edited: it follows the new version.
+- **A test inherits its operator's environment; a service does not.** A `DRILL` variable left in root's shell
+  by the pilot made the self-test fail on the router, while the same script under systemd, which starts
+  services with an empty environment, worked. Run the scripts under test the way production runs them (here:
+  `env -i` and systemd's `PATH`), and say which inherited variables were ignored.
 - **Measure the cause, not the symptom.** Counters in the suspect function turned "the per-query cost grows
   with the list" into "this loop visits 34,521 entries for `www.google.com`". Then the fix was obvious.
 

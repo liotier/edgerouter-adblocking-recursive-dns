@@ -83,5 +83,6 @@ if it is merged.
 
 Simon has applied 9e457b1; nothing is needed from us. A short "Tested-by" with big-endian MIPS figures
 (an in-order 1 GHz core, three times the list size of the original report) would add data for router users,
-OpenWrt's in particular. Draft, to be completed only after the router measurement:
+OpenWrt's in particular. The draft, completed with the router measurement of 2026-12-11 (160 to 230 µs per
+query for master at every size, 6,690 µs for 2.85 at 1,174,320 entries):
 [tested-by-reply-draft.md](tested-by-reply-draft.md). Sending it, or not, is the owner's decision.

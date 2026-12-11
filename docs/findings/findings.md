@@ -4,16 +4,18 @@ What was measured while building a router-local recursive resolver with a millio
 Ubiquiti EdgeRouter 6P, and what each number rests on. How every figure was collected, and how to
 reproduce it, is in [methodology.md](methodology.md).
 
-> **Status, 2026-12-11.** Findings 1 and 2 stand. Finding 3 (our fix) is **superseded**: upstream dnsmasq had
-> fixed the same scan in commit 9e457b1 (2026-11-28) before we found it; the blocker is now built from
-> unmodified upstream (section 7). Finding 5's patch is superseded by configuration. Our patch, its write-up
+> **Status, 2026-12-11.** Findings 1 and 2 stand, except the "knee" of finding 1, which belonged to that list
+> (section 8). Finding 3 (our fix) is **superseded**: upstream dnsmasq had fixed the same scan in commit
+> 9e457b1 (2026-11-28) before we found it; the blocker is now built from unmodified upstream (section 7), and
+> on the router it costs 160 to 230 µs per query at every list size (section 8). Finding 5's patch is superseded by configuration. Our patch, its write-up
 > and the unsent mailing-list post are archived in [upstream/dnsmasq/archive/](../../upstream/dnsmasq/archive/2026-12-lookup-domain-next-diff/).
 
 ## Summary
 
 1. A stock dnsmasq (2.85 on EdgeOS 3.0.1, and 2.91 built from source) spends **6.7 ms of CPU per query for
-   a name that is not on a 1.2 million entry `local=` list**, against 0.17 ms with a 1,000 entry list. The cost
-   rises steeply between 400,000 and 600,000 entries.
+   a name that is not on a 1.2 million entry `local=` list**, against 0.17 ms with a 1,000 entry list. On that
+   list the cost rose steeply between 400,000 and 600,000 entries; on another it rises almost linearly from
+   200,000 (section 8): where it rises depends on the list.
 2. The cause is a **linear scan in `lookup_domain()`** (`src/domain-match.c`): after the binary search fails
    at one suffix length, the code walks every following array entry of the same length to find the next
    shorter length. With a million entries that is tens of thousands of entries per query. The loop is the
@@ -35,6 +37,8 @@ reproduce it, is in [methodology.md](methodology.md).
 7. **Check upstream's master before writing a fix.** The scan had been reported and fixed upstream twelve days
    before we found it; we had checked the release tarballs only. Upstream master (2.93-62-g8c43e4d), built
    from a signed commit with no local patch, is now the blocker (section 7).
+8. **Upstream's build on the router** (section 8): **160 to 230 µs per unlisted query from 1,000 to 1,174,320
+   entries; stock 2.85 on the same list, in the same run, reached 6,690 µs (29 times more).** 58.6 MB peak.
 
 ## Hardware and software under test
 
@@ -74,9 +78,12 @@ Reading the table:
   and major page faults in every row).
 - The knee is between 400,000 and 600,000 entries. Why exactly there is **not established**: a plausible
   but untested explanation is that the scanned run of array entries stops fitting in the data cache of
-  the Octeon core.
-- The 1,000-entry patched peak RSS of 4 kB is a measurement artefact (the daemon had not yet touched its
-  memory when sampled) and is ignored.
+  the Octeon core. *Corrected on 2026-12-11:* on the list of section 8 there is no knee (the cost rises almost
+  linearly from 200,000 entries), so the knee was a property of this list and of the order in which the
+  benchmark takes its first N names; the cache explanation has no support left.
+- The 1,000-entry patched peak RSS of 4 kB is a measurement artefact and is ignored. It recurred with
+  upstream's static build (section 8), where the probable cause is given; the first explanation written here
+  ("the daemon had not yet touched its memory") was a guess and is withdrawn.
 - Everything above is from one router and one list. Timer resolution is the kernel tick (10 ms) over
   1,000 queries, so figures are good to about 10 µs.
 
@@ -252,8 +259,8 @@ and 120 whole replies (A and AAAA around the `extra.conf` entries):
 
 So upstream's fix is equivalent to ours in behaviour and, on x86, in cost. On the router the binary search
 costs about 15 scattered reads per missed suffix where our table cost one; against the tens of thousands of
-reads of the original scan that should be invisible, but it is a **prediction until `bench/dm-knee-test.sh`
-is rerun on the router with the new binary**.
+reads of the original scan that should be invisible, but it was a **prediction until `bench/dm-knee-test.sh`
+was rerun on the router with the new binary**. *Confirmed on 2026-12-11:* 160 to 230 µs at every size (section 8).
 
 **The static-glibc problem without a patch.** `opt_string_alloc()` in `src/option.c` returns NULL for an empty
 argument, so `--user= --group=` leaves dnsmasq with no user name and `group_set` true: it calls neither
@@ -269,3 +276,47 @@ Kelley's key: static, o32 big-endian MIPS32r2 (ELF flags `0x70001007`, as the ro
 SHA-256 `e78c4119680011b980bad0d8937fb50798f5752950c334623aaca89e02082ea7`, reproducible (two builds in separate
 directories of the sandbox, and GitHub's CI runner, gave the same bytes; checked by hashing the CI artifact). Besides the scan fix, it carries the post-2.93 security fixes
 ([upstream/dnsmasq/README.md](../../upstream/dnsmasq/README.md)).
+
+## 8. Upstream's fix on the router (2026-12-11)
+
+**Measured** on the router on 2026-12-11 between 16:59 and 17:08 CET, by `tests/router-acceptance.sh`, which
+runs `bench/dm-knee-test.sh` (method as in section 1) on the list the updater had just built: 1,174,320
+entries from five public lists (StevenBlack, OISD big, AdGuard DNS via firebog, HaGeZi multi and TIF). Both
+binaries on the same list, back to back, at `nice 19`, with the stack running beside them:
+
+| Entries | EdgeOS 2.85: CPU per query (user / system) | 2.85: peak RSS | Master `8c43e4d`: CPU per query (user / system) | Master: peak RSS |
+|---:|---:|---:|---:|---:|
+| 1,000 | 180 µs (100 / 80) | 1.5 MB | 160 µs (80 / 80) | 4 kB (artefact) |
+| 200,000 | 1,110 µs (920 / 190) | 13.1 MB | 200 µs (40 / 160) | 10.9 MB |
+| 400,000 | 1,940 µs (1,780 / 160) | 22.9 MB | 210 µs (50 / 160) | 20.7 MB |
+| 600,000 | 3,380 µs (3,140 / 240) | 32.6 MB | 220 µs (110 / 110) | 30.5 MB |
+| 800,000 | 4,630 µs (4,500 / 130) | 42.5 MB | 220 µs (120 / 100) | 40.3 MB |
+| 1,000,000 | 5,750 µs (5,480 / 270) | 52.5 MB | 220 µs (120 / 100) | 50.3 MB |
+| 1,174,320 | **6,690 µs** (6,540 / 150) | 60.7 MB | **230 µs** (110 / 120) | 58.6 MB |
+
+Reading the table:
+
+- **The prediction of section 7 holds on the Octeon:** upstream's binary search costs 160 to 230 µs per
+  unlisted query at every size, 29 times less than the stock build at full size. The rise from 160 to 230 µs is
+  seven ticks of the 10 ms kernel clock over 1,000 queries: near the resolution of the method; whether it is
+  the extra reads of the binary search (section 7) is **not established**.
+- **The stock figure reproduces:** 6,690 µs at 1,174,320 entries against 6,710 µs at 1,204,481 on the earlier
+  list (section 1), measured on another day.
+- **The knee does not:** on this list the stock cost rises almost linearly from 200,000 entries (about 5.5 µs
+  per 1,000 entries), where the earlier list stayed near the floor until 400,000. The benchmark takes the
+  first N names of the file; this file is the updater's output and the earlier one a Pi-hole export, so the
+  subsets differ. Section 1 is corrected accordingly.
+- **Memory:** 58.6 MB at 1,174,320 entries, 50 bytes per entry, as before. In service the same day: the blocker
+  54 to 59 MB resident, Unbound 11.8 MB; 778 MB of the router's memory still available.
+- **The 4 kB peak at 1,000 entries** (static binaries only; the dynamic 2.85 shows 1.5 MB) is probably an
+  accounting artefact of the 4.9 kernel, **inferred, not tested**: it counts a thread's resident pages in a
+  per-thread counter and folds it into the process total, which `/proc/PID/status` reports, only "once per 64
+  page faults" ([mm/memory.c, v4.9](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/mm/memory.c?h=v4.9#n165)).
+  A static binary with a small list may take fewer faults than that (each fault on its text can map 16 pages),
+  while a dynamic one, or a large list, takes many more.
+
+**Also measured in the same run:** the release binary is the published one (SHA-256 `e78c4119...`); both
+daemons run as uid and gid 65534; the updater, under systemd, fetched five sources, built the list in 216 s and
+restarted the blocker; the EdgeOS dnsmasq kept its process and configuration throughout. The self-test did not
+run (a variable left in the operator's shell; [journal 05](../journal/05-first-router-install.md)).
+

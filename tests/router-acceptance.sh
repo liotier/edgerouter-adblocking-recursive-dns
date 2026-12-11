@@ -12,18 +12,21 @@
 #
 #   sudo -i; bash router-acceptance.sh [options]       (about 25 minutes; see "Running it" below)
 #     --fetch-only   download and verify the release, install nothing
-#     --check-only   no download, no install, no updater run: check the installed stack again
+#     --check-only   no download, no install, no updater run: check the installed stack again, and
+#                    the result of the last updater run (after the first 04:xx timer run, for example)
 #     --from DIR     take the kit archive and the release files from DIR instead of downloading them
-#     --no-update    do not run the blocklist updater by hand (it still waits for a first build)
+#     --no-update    do not run the blocklist updater by hand, judge its last run instead (it still
+#                    waits for a first build)
 #     --no-bench     skip both CPU benchmarks (about 12 minutes)
 #     --no-stock     skip only the benchmark of the EdgeOS dnsmasq on the same list
 #     --pilot DIR    pilot blocker directory to import (default: /config/user-data/blocker if present)
 #     --debs DIR     directory holding the pinned Unbound .deb files (default: looked for under
 #                    /config/user-data/unbound-pilot; downloaded when absent)
 #     --front ADDR   the router's own resolver, queried read-only (default 192.168.1.1; --front "" skips)
-# Environment: TAG (default v0.1.0); KIT_COMMIT, the commit the kit is taken from: by default the one the
-# release was built from (known for v0.1.0); a later commit tests the release's binary with a corrected kit,
-# provided that commit still records the same binary checksum (checked).
+# Environment: TAG (default v0.1.0); KIT_COMMIT, the commit the kit is taken from. By default: for v0.1.0 the
+# commit it was built from (pinned below); for another tag, the tag itself (the commit is read from GitHub's
+# archive). A later commit tests the release's binary with a corrected kit, provided that commit still
+# records the same binary checksum (checked).
 # Running it: under nohup, so that a dropped SSH session does not stop it half-way:
 #   nohup bash router-acceptance.sh > /config/user-data/localdns-kit/acceptance.out 2>&1 &
 #   tail -f /config/user-data/localdns-kit/acceptance.out          (Ctrl-C stops tail, not the test)
@@ -40,6 +43,12 @@ BASE=${KIT_BASE:-/config/user-data/localdns-kit}
 WORK=$BASE/$TAG; DL=$WORK/download; KIT=$WORK/kit; BENCH=$WORK/bench
 HOME_DIR=${LOCALDNS_HOME:-/config/user-data/localdns}; LIST=$HOME_DIR/var/blocklist.conf
 STOCK=/usr/sbin/dnsmasq; CPU_LIMIT_US=1000
+# The kit's scripts read variables (DRILL, LOCALDNS_HOME, MIN_TOTAL...). They run here as systemd runs them, with
+# an empty environment and systemd's PATH, so that a setting left in the caller's shell cannot change the test
+# (2026-12-11: a pilot's DRILL in root's shell made the self-test look for a drill that was not there).
+KIT_VARS='LOCALDNS_HOME|BLOCKER_ETC|BLOCKER_VAR|DRILL|UNBOUND_PORT|PROBE_PORT|PROBE_TRIES|SELFTEST_[A-Z]+|FRONT|UPSTREAM|MIN_TOTAL|MAX_TOTAL|MAX_SHRINK_PCT|MAX_GROW_PCT|CURL|DNSMASQ|RESTART_CMD|FORCE|ROOT|SYSTEMCTL|SKIP_ARCH_CHECK|SKIP_EXEC_CHECK'
+CLEAN=(env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin "LOCALDNS_HOME=$HOME_DIR")
+for v in http_proxy https_proxy HTTP_PROXY HTTPS_PROXY no_proxy NO_PROXY; do [ -n "${!v:-}" ] && CLEAN+=("$v=${!v}"); done
 MODE=full; FROM=""; DO_UPDATE=1; DO_BENCH=1; DO_STOCK=1; PILOT=""; DEBS=""; FRONT=192.168.1.1
 
 usage() { sed -n '2,/^set -u/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; }
@@ -93,6 +102,21 @@ kill_bench() {
 # rows of a dm-knee-test.sh table: "size load_s VmHWM_kB cpu_us/q user_us/q sys_us/q minflt majflt"
 rows() { awk 'NF == 8 && $1 ~ /^[0-9]+$/ && $4 ~ /^[0-9]+$/' "$1" 2>/dev/null; }
 
+# The updater's last run: its unit result and the last line of its log. SYSTEMCTL_EXIT is empty in check mode.
+judge_update() {
+  local rc=$1 res last log=$HOME_DIR/var/last-run.log
+  res=$(systemctl show -p Result localdns-blocker-update.service 2>/dev/null | cut -d= -f2)
+  info "unit result: ${res:-unknown}${rc:+, systemctl exit $rc}; log written $(date -r "$log" '+%F %T' 2>/dev/null || echo never)"
+  tail -n 15 "$log" 2>/dev/null | indent
+  last=$(tail -n 1 "$log" 2>/dev/null)
+  case "$last" in
+    *"applied: blocker restarted and answering"*|*"blocklist unchanged"*|*"nothing to do"*)
+      if [ "${rc:-0}" = 0 ] && [ "$res" = success ]; then pass "updater: ${last#* * }"
+      else bad "updater: unit result ${res:-unknown}${rc:+, systemctl exit $rc}, after: $last"; fi ;;
+    *) bad "updater: ${last:-no log} (the previous list, if any, stays in service)" ;;
+  esac
+}
+
 summary() {
   step "Summary"
   if [ -s "$BENCH/release.txt" ]; then
@@ -140,7 +164,6 @@ main() {
   fi
   if [ "$(date +%Y%m%d)" -ge "$RELEASE_DAY" ]; then pass "clock plausible ($(date +%F))"
   else abort "the clock says $(date +%F), before the release: fix NTP first (TLS and DNSSEC both need the right time)"; fi
-  if [ "$MODE" != check ]; then [ -n "$KIT_COMMIT" ] || abort "unknown release $TAG: set KIT_COMMIT to the commit it was built from"; fi
   mkdir -p "$BASE" || abort "cannot create $BASE"
   avail=$(df -Pk "$BASE" | awk 'NR == 2 {print $4}'); mem=$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo)
   if [ "$MODE" = full ]; then
@@ -150,6 +173,8 @@ main() {
   if [ "${mem:-0}" -ge 300000 ]; then info "memory available: $((mem / 1024)) MB"
   else warn "only $((${mem:-0} / 1024)) MB of memory available (the stack and one benchmark need about 150 MB)"; fi
 
+  inherited=$(env | grep -oE "^($KIT_VARS)=" | tr -d '=' | sort -u | tr '\n' ' ')
+  [ -n "$inherited" ] && info "set in your shell and read by the kit's scripts: ${inherited% }; this test runs them without (as systemd does)"
   lan_procs_before=$(procs '^dnsmasq$'); lan_hash_before=$(lan_conf_hash)
   info "dnsmasq processes now (the EdgeOS one runs as user dnsmasq; its configuration has sha256 ${lan_hash_before:0:16}...):"
   printf '%s\n' "${lan_procs_before:-(none)}" | indent
@@ -173,23 +198,25 @@ main() {
 
   # ------------------------------------------------------------------ 1. kit and release files
   if [ "$MODE" != check ]; then
-    step "1. Kit (repository at ${KIT_COMMIT:0:7}) and release files ($TAG)"
+    step "1. Kit (repository at ${KIT_COMMIT:-tag $TAG}) and release files ($TAG)"
     mkdir -p "$DL" || abort "cannot create $DL"
     [ -n "$FROM" ] || command -v curl >/dev/null 2>&1 || abort "curl is missing: use --from DIR"
-    kitar=kit-$KIT_COMMIT.tar.gz
+    ref=${KIT_COMMIT:-$TAG}; kitar=kit-$ref.tar.gz
+    if [ -z "$KIT_COMMIT" ]; then url=https://github.com/$REPO/archive/refs/tags/$TAG.tar.gz
+    else url=https://github.com/$REPO/archive/$KIT_COMMIT.tar.gz; fi
     if [ -n "$FROM" ]; then
-      f=$(ls -1 "$FROM"/*"$KIT_COMMIT"*.tar.gz 2>/dev/null | head -1)
-      [ -n "$f" ] || abort "no archive named *$KIT_COMMIT*.tar.gz in $FROM"
+      f=$(ls -1 "$FROM"/*"$ref"*.tar.gz 2>/dev/null | head -1)
+      [ -n "$f" ] || abort "no archive named *$ref*.tar.gz in $FROM"
       cp "$f" "$DL/$kitar" || abort "cannot copy $f"
     else
-      curl -fsSL --retry 3 --connect-timeout 20 --max-time 900 -o "$DL/$kitar.part" \
-        "https://github.com/$REPO/archive/$KIT_COMMIT.tar.gz" && mv -f "$DL/$kitar.part" "$DL/$kitar" \
-        || abort "download failed: the repository archive at $KIT_COMMIT (try --from DIR, see the header)"
+      curl -fsSL --retry 3 --connect-timeout 20 --max-time 900 -o "$DL/$kitar.part" "$url" \
+        && mv -f "$DL/$kitar.part" "$DL/$kitar" || abort "download failed: $url (try --from DIR, see the header)"
     fi
     # GitHub writes the commit into the archive's pax header ("comment=<sha>"): the kit is the release's commit
     got=$(gzip -dc "$DL/$kitar" 2>/dev/null | head -c 4096 | tr -c 'a-z0-9=' '\n' | sed -n 's/^comment=\([0-9a-f]\{40\}\)$/\1/p' | head -1)
-    if [ "$got" = "$KIT_COMMIT" ]; then pass "kit archive is commit $KIT_COMMIT"
-    else abort "kit archive is commit '${got:-unknown}', expected $KIT_COMMIT"; fi
+    if [ -z "$KIT_COMMIT" ] && [ -n "$got" ]; then KIT_COMMIT=$got; pass "kit archive is tag $TAG, commit $KIT_COMMIT"
+    elif [ -n "$got" ] && [ "$got" = "$KIT_COMMIT" ]; then pass "kit archive is commit $KIT_COMMIT"
+    else abort "kit archive is commit '${got:-unknown}', expected ${KIT_COMMIT:-the commit of tag $TAG}"; fi
     rm -rf "${WORK:?}/unpack" "${WORK:?}/kit"; mkdir -p "$WORK/unpack"
     tar -xzf "$DL/$kitar" -C "$WORK/unpack" || abort "cannot unpack $kitar"
     top=$(ls -d "$WORK"/unpack/*/ 2>/dev/null | head -1); top=${top%/}
@@ -237,7 +264,7 @@ main() {
     [ -n "$DEBS" ] && args+=(--debs-dir "$DEBS")
     info "running: $KIT/localdns/install/install.sh ${args[*]:-}"
     INSTALLED=1
-    if "$KIT/localdns/install/install.sh" ${args[@]+"${args[@]}"} 2>&1 | indent; [ "${PIPESTATUS[0]}" = 0 ]; then
+    if "${CLEAN[@]}" "$KIT/localdns/install/install.sh" ${args[@]+"${args[@]}"} 2>&1 | indent; [ "${PIPESTATUS[0]}" = 0 ]; then
       pass "install.sh completed"
     else
       journalctl -u localdns-unbound -u localdns-blocker -n 30 --no-pager 2>/dev/null | indent
@@ -245,21 +272,22 @@ main() {
     fi
   fi
 
-  # ------------------------------------------------------------------ 3. the updater, by hand
+  # ------------------------------------------------------------------ 3. the updater
   if [ "$MODE" = full ] && { [ "$DO_UPDATE" = 1 ] || [ ! -s "$LIST" ]; }; then
     step "3. One run of the blocklist updater (the daily timer's path; a few minutes at nice 19)"
     [ -s "$LIST" ] || info "no blocklist yet: waiting for the first build that install.sh started"
     t0=$(date +%s)
     systemctl start localdns-blocker-update.service; rc=$?
-    res=$(systemctl show -p Result localdns-blocker-update.service 2>/dev/null | cut -d= -f2)
-    info "took $(( $(date +%s) - t0 )) s; systemctl exit $rc, unit result: $res"
-    tail -n 15 "$HOME_DIR/var/last-run.log" 2>/dev/null | indent
-    last=$(tail -n 1 "$HOME_DIR/var/last-run.log" 2>/dev/null)
-    case "$last" in
-      *"applied: blocker restarted and answering"*|*"blocklist unchanged"*|*"nothing to do"*)
-        if [ "$rc" = 0 ]; then pass "updater: ${last#* * }"; else bad "updater: systemctl exit $rc after: $last"; fi ;;
-      *) bad "updater: ${last:-no log} (the previous list, if any, stays in service)" ;;
+    info "took $(( $(date +%s) - t0 )) s"
+    judge_update "$rc"
+  elif [ "$MODE" != fetch ]; then
+    step "3. The last run of the blocklist updater (this run starts none)"
+    lt=$(systemctl show -p LastTriggerUSec localdns-blocker-update.timer 2>/dev/null | cut -d= -f2)
+    case "$lt" in
+      ""|n/a|0) warn "the daily timer has not fired yet: the run below was started by hand or by the installer" ;;
+      *) info "the daily timer last fired: $lt" ;;
     esac
+    judge_update ""
   fi
 
   # ------------------------------------------------------------------ 4. services, identity, persistence
@@ -289,7 +317,7 @@ main() {
 
   # ------------------------------------------------------------------ 5. self-test
   step "5. Self-test (loopback${FRONT:+, and read-only queries to $FRONT:53})"
-  out=$(FRONT=$FRONT "$HOME_DIR/bin/localdns-selftest.sh" 2>&1); rc=$?
+  out=$("${CLEAN[@]}" "FRONT=$FRONT" "$HOME_DIR/bin/localdns-selftest.sh" 2>&1); rc=$?
   printf '%s\n' "$out" | indent
   if [ "$rc" = 0 ]; then pass "self-test: all checks passed"
   else bad "self-test: $rc check(s) failed (the FAIL lines above)"; fi
@@ -322,7 +350,7 @@ main() {
       for lb in $bins; do
         label=${lb%%:*}; bin=${lb#*:}
         info "$label: $bin"
-        DRILL=$HOME_DIR/bin/drill bash "$KIT/bench/dm-knee-test.sh" "$BENCH/domains.txt" "$bin" > "$BENCH/$label.txt" 2>&1
+        "${CLEAN[@]}" "DRILL=$HOME_DIR/bin/drill" bash "$KIT/bench/dm-knee-test.sh" "$BENCH/domains.txt" "$bin" > "$BENCH/$label.txt" 2>&1
         indent < "$BENCH/$label.txt"
       done
       kill_bench

@@ -45,9 +45,20 @@ rebuilds, commits the new checksums with an explanation, and the release is atte
 
 - A session can read the release and download its assets to check them (reading is allowed).
 - Test it on the router: [`tests/router-acceptance.sh`](../tests/router-acceptance.sh) (phase A of the
-  runbook, automated: [guide/deployment.md](guide/deployment.md)). For a release other than v0.1.0, set
-  `TAG` and `KIT_COMMIT` (the commit the release was built from).
+  runbook, automated: [guide/deployment.md](guide/deployment.md)). `TAG=<tag>` takes the kit from that tag
+  (v0.1.0's commit is pinned in the script); `KIT_COMMIT=<commit>` tests the release's binary with a later kit.
 - Promote a pre-release once the router checks pass (the script reports `ACCEPTED`, and again with
   `--check-only` after one unattended refresh):
-  `gh release edit v0.1.0 --repo liotier/edgerouter-adblocking-recursive-dns --prerelease=false`.
+  `gh release edit <tag> --repo liotier/edgerouter-adblocking-recursive-dns --prerelease=false`.
+
+## 4. History
+
+- **v0.1.0** (pre-release, 2026-12-11): the binary is good, the kit is not. Its first router install stopped at
+  Unbound 1.6.0's configuration check ([journal 05](journal/05-first-router-install.md)). Not to be promoted.
+- **v0.1.1** (prepared, not published): same binary, corrected kit; notes in
+  [releases/v0.1.1.md](releases/v0.1.1.md). To be published, as a full release (`FINAL=1`), once the corrected
+  kit has passed on the router: a full acceptance run (self-test included) and a `--check-only` after the first
+  unattended refresh. Then v0.1.0's notes get a first line pointing at v0.1.1, and the links to v0.1.0 in
+  `README.md`, `docs/guide/deployment.md` and `localdns/dist/README.md` move to v0.1.1 (same binary, so they
+  stay valid meanwhile).
 - The release's links point at the tag, so they keep working after the branch is tidied into `main`.

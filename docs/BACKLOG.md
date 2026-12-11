@@ -5,13 +5,14 @@ repository session. Dates are when the item was written.
 
 ## Before wiring the stack into the router (runbook phase B)
 
-1. **Router: benchmark the upstream binary** (runbook step A5). Expected about 200 µs per unlisted query at
-   every list size. Completes [upstream/dnsmasq/tested-by-reply-draft.md](../upstream/dnsmasq/tested-by-reply-draft.md). (2026-12-11)
-2. **Router: daemons as `nobody`** (runbook step A6): first run of the unprivileged units. (2026-12-11)
-   Items 1 and 2 are both checked by `tests/router-acceptance.sh`, which also benchmarks the EdgeOS 2.85 on the
-   same list (the comparison the tested-by draft needs). (2026-12-11) First run on the router: stopped at the
-   install by an Unbound configuration defect, since fixed ([journal 05](journal/05-first-router-install.md));
-   to be run again with the corrected kit. (2026-12-11)
+1. ~~**Router: benchmark the upstream binary**~~ Done 2026-12-11: 160 to 230 µs per unlisted query at every
+   size, 2.85 at 6,690 µs on the same list ([findings section 8](findings/findings.md)). The
+   [tested-by draft](../upstream/dnsmasq/tested-by-reply-draft.md) is complete; sending it is the owner's call.
+2. ~~**Router: daemons as `nobody`**~~ Done 2026-12-11 (second acceptance run; the first stopped at an Unbound
+   configuration defect, [journal 05](journal/05-first-router-install.md)). Still to run on the router: the
+   self-test, with the kit that fixes it, then `--check-only` after the first unattended 04:xx refresh. If
+   both pass: release **v0.1.1** (same binary, corrected kit) and promote it; v0.1.0's kit is defective and is
+   not to be promoted. (2026-12-11)
 3. **Router: clock and bootstrap path.** `date` right after a reboot and `cat /etc/resolv.conf`: decides
    whether the public fallback can ever be switched off ([operations.md](guide/operations.md), "Clock at boot"). (2026-12-11)
 4. **Router: runbook step B0** (how EdgeOS writes the `options` lines). (2026-12-10)

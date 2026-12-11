@@ -115,7 +115,8 @@ steps below are the same work by hand.
    # DRILL=/config/user-data/localdns/bin/drill ./dm-knee-test.sh /tmp/domains.txt /config/user-data/localdns/bin/dnsmasq-blocker
    ```
 
-   Expected: `cpu_us/q` about 200 in every row (the stock 2.85 reached 6,710 at 1.2 million entries). A row
+   Expected: `cpu_us/q` about 200 in every row (measured on 2026-12-11: 160 to 230 from 1,000 to 1,174,320
+   entries; the stock 2.85 reached 6,690 on the same list). A row
    far above that means the upstream fix does not behave on this CPU as predicted: stop and keep the stack
    unwired. The numbers also complete [upstream/dnsmasq/tested-by-reply-draft.md](../../upstream/dnsmasq/tested-by-reply-draft.md).
    Then `rm /tmp/domains.txt`.

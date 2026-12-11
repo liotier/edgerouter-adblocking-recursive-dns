@@ -33,7 +33,8 @@ expect() {  # DESCRIPTION WANTED_RCODE PORT SERVER NAME [needs-ad]
   else pass "$1: $5 -> $rc${6:+ with ad}"; fi
 }
 
-command -v "$DRILL" >/dev/null 2>&1 || [ -x "$DRILL" ] || { echo "FAIL  drill not found (DRILL=$DRILL)"; exit 1; }
+# DRILL may be a command line (a pilot used "env LD_LIBRARY_PATH=... drill"): check that it runs, as it is used
+$DRILL -v >/dev/null 2>&1 || { echo "FAIL  drill does not run (DRILL=$DRILL)"; exit 1; }
 
 echo "== Unbound 127.0.0.1:$UBPORT"
 expect "resolves and validates" NOERROR "$UBPORT" 127.0.0.1 "$SIGNED" ad
