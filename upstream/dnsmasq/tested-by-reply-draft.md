@@ -36,10 +36,9 @@ The build runs on the router as a separate blocking instance under systemd,
 and gives the expected answers there: NXDOMAIN for listed names and for a
 subdomain of one, normal answers for other names.
 
-Before the fix, the walk visited tens of thousands of array entries per
-query on a similar list (34,521 for www.google.com, 119,903 for
-api.openstreetmap.org), which implies about 150 ns per entry on this
-router. We had reached the same diagnosis independently and only found
+Before the fix, instrumented on a similar list, the walk visited 8,600
+to 120,000 entries per query for the ordinary names we tried, which
+implies about 150 ns per entry on this router. We had reached the same diagnosis independently and only found
 this thread afterwards; our table-based variant measured the same as
 master on x86, with identical replies on 25,000 queries, so there is
 nothing to add but the numbers.
@@ -53,8 +52,8 @@ Thanks,
 Checklist before sending: put your name in place of `<NAME>`; if your mail client does not reply from the
 archive's link, add the header `In-Reply-To: <614d044c-8930-4b85-b39c-3475e72fef14@thekelleys.org.uk>` (Simon's
 message, as the archive's reply link gives it) so that the reply threads; the figures are those of
-[findings section 8](../../docs/findings/findings.md) (router, 2026-12-11); the scan counts come from section 2
-(the earlier list, hence "a similar list"); the expected answers are those of the self-test in the third
+[findings section 8](../../docs/findings/findings.md) (router, 2026-12-11); the scan counts are the range of the ordinary
+names in section 2's table (the earlier list, hence "a similar list"; `x.co` and `nodots` left out as not ordinary); the expected answers are those of the self-test in the third
 acceptance run ([journal 05](../../docs/journal/05-first-router-install.md)). Nothing about the household or
 the network. Not claimed, because unverified: that the Octeon III core is in-order (an earlier version of this
 draft said so).
