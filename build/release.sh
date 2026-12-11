@@ -10,6 +10,8 @@
 #   YES=1     bash release.sh            no confirmation prompt
 #   KEEP=1    bash release.sh            keep the work directory
 #   ENGINE=podman bash release.sh        container engine (default: docker, else podman)
+#   ENGINE_ARGS="-v /path/ca.crt:/usr/local/share/ca-certificates/extra.crt:ro" bash release.sh
+#                                        extra "run" options, e.g. the CA of a TLS-inspecting proxy
 #
 # Needs: git, gh (logged in: gh auth login), docker or podman usable by you, sha256sum, tar, cmp; Internet
 # (GitHub, Docker Hub, the Ubuntu archive, thekelleys.org.uk). The release notes are docs/releases/<TAG>.md:
@@ -46,7 +48,8 @@ say "commit $COMMIT"
 # ---- 2. build in a clean container (repository mounted read-only; outputs come back as a tar stream)
 say "building in a clean $IMAGE container with $ENGINE (a few minutes)"
 mkdir "$WORK/out"
-"$ENGINE" run --rm -v "$WORK/repo:/src:ro" "$IMAGE" bash /src/build/container-build.sh | tar -C "$WORK/out" -xf -
+read -r -a EXTRA_ARGS <<< "${ENGINE_ARGS:-}"
+"$ENGINE" run --rm "${EXTRA_ARGS[@]}" -v "$WORK/repo:/src:ro" "$IMAGE" bash /src/build/container-build.sh | tar -C "$WORK/out" -xf -
 
 # ---- 3. the build must reproduce the committed checksums, file for file
 shopt -s nullglob

@@ -11,6 +11,8 @@ export DEBIAN_FRONTEND=noninteractive
   apt-get update -qq
   apt-get install -y -qq --no-install-recommends ca-certificates curl git gnupg make \
     gcc-mips-linux-gnu libc6-dev-mips-cross binutils-mips-linux-gnu >/dev/null
+  # extra CA certificates mounted by the caller (ENGINE_ARGS in release.sh), e.g. a TLS-inspecting proxy
+  if ls /usr/local/share/ca-certificates/*.crt >/dev/null 2>&1; then update-ca-certificates >/dev/null 2>&1; fi
   echo "==> toolchain (the committed checksums were made with gcc-12-mips-linux-gnu 12.4.0-2ubuntu1~24.04cross8,"
   echo "    libc6-dev-mips-cross 2.39-0ubuntu8cross2, binutils-mips-linux-gnu 2.42-2ubuntu1cross5):"
   dpkg-query -W -f '    ${Package} ${Version}\n' gcc-12-mips-linux-gnu libc6-dev-mips-cross binutils-mips-linux-gnu
