@@ -318,5 +318,8 @@ Reading the table:
 **Also measured in the same run:** the release binary is the published one (SHA-256 `e78c4119...`); both
 daemons run as uid and gid 65534; the updater, under systemd, fetched five sources, built the list in 216 s and
 restarted the blocker; the EdgeOS dnsmasq kept its process and configuration throughout. The self-test did not
-run (a variable left in the operator's shell; [journal 05](../journal/05-first-router-install.md)).
+run in that run (a variable left in the operator's shell); it ran in a third, at 17:35 CET with the corrected
+kit, and passed every check: DNSSEC validation through Unbound (`ad` on a signed name, SERVFAIL on a broken
+signature), NXDOMAIN for listed names and a subdomain of one, NOERROR for an allowlisted and an unlisted name,
+the router's own resolver unaffected ([journal 05](../journal/05-first-router-install.md)).
 

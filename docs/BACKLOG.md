@@ -9,10 +9,10 @@ repository session. Dates are when the item was written.
    size, 2.85 at 6,690 µs on the same list ([findings section 8](findings/findings.md)). The
    [tested-by draft](../upstream/dnsmasq/tested-by-reply-draft.md) is complete; sending it is the owner's call.
 2. ~~**Router: daemons as `nobody`**~~ Done 2026-12-11 (second acceptance run; the first stopped at an Unbound
-   configuration defect, [journal 05](journal/05-first-router-install.md)). Still to run on the router: the
-   self-test, with the kit that fixes it, then `--check-only` after the first unattended 04:xx refresh. If
-   both pass: release **v0.1.1** (same binary, corrected kit) and promote it; v0.1.0's kit is defective and is
-   not to be promoted. (2026-12-11)
+   configuration defect, [journal 05](journal/05-first-router-install.md)). The self-test passed in the third
+   run (DNSSEC validation included). Still to run: `--check-only --no-bench` after the first unattended
+   refresh (04:30 on 2026-12-12). If it passes: release **v0.1.1** (same binary, corrected kit) and promote
+   it; v0.1.0's kit is defective and is not to be promoted. (2026-12-11)
 3. **Router: clock and bootstrap path.** `date` right after a reboot and `cat /etc/resolv.conf`: decides
    whether the public fallback can ever be switched off ([operations.md](guide/operations.md), "Clock at boot"). (2026-12-11)
 4. **Router: runbook step B0** (how EdgeOS writes the `options` lines). (2026-12-10)
@@ -59,3 +59,11 @@ repository session. Dates are when the item was written.
     and a fallback the household can perform by moving one cable
     ([NOTES.md](../République-ER6P-configuration/NOTES.md)). Until then, no cable goes into `eth2`. (2026-12)
 17. **DNS bypass by clients** (DNS over HTTPS, private DNS): a firewall policy decision. (2026-12-10)
+18. **A `.deb` of the kit, published with the releases** (owner's preference, 2026-12-11; not a request to
+    Debian, whose archive has had no big-endian MIPS since buster). Open questions before deciding: whether
+    `/config/data/firstboot/install-packages` reinstalls packages after a firmware upgrade on EdgeOS 3.0.1
+    (community-documented, not verified here); which mechanism then owns persistence (dpkg and firstboot for
+    the code, `/config` for state only, replacing the `post-config.d` link hook); Unbound's stretch libraries
+    stay private (installing `libssl1.1` and the others system-wide could replace EdgeOS's own); build with
+    `dpkg-deb -Zxz`, because stretch's dpkg 1.18 cannot read the zstd that Ubuntu's `dpkg-deb` writes by
+    default. Neither design has yet been through a firmware upgrade. After phase B. (2026-12-11)

@@ -72,6 +72,19 @@ Four traps in writing it, all in the test, not the product:
   names the variables it ignored. `--check-only` (and a full run with `--no-update`) now also judges the
   updater's last run, which it did not before.
 
-**Not yet known.** The self-test on the router (Unbound resolving and validating DNSSEC, the blocker's answers,
-the router's own resolver), and the first unattended refresh (04:37 on 2026-12-12). Then v0.1.1: the same
-binary with the corrected kit, notes prepared in [docs/releases/v0.1.1.md](../releases/v0.1.1.md).
+**Third run** (17:35 CET, kit at `83aa402`, `--no-update --no-bench`): **ACCEPTED**, 17 PASS, 1 WARN, 0 FAIL.
+
+- The script named the inherited `DRILL` and ignored it. The installer said nothing about `unbound.conf`: the
+  file already matched the shipped version.
+- Step 3 judged the updater's last run, the one of the second run, as a success. The WARN: the timer had not
+  fired yet (next run Sat 2026-12-12 04:30:44 CET).
+- The self-test ran all its checks and passed: through Unbound, `nlnetlabs.nl` NOERROR with the `ad` flag
+  and `sigfail.verteiltesysteme.net` (a deliberately broken signature) SERVFAIL, so DNSSEC validation works;
+  through the blocker, an unlisted name NOERROR with `ad`; three listed names and a subdomain of one NXDOMAIN;
+  `big.oisd.nl`, exempted by `allow.txt`, NOERROR; the router's own resolver (192.168.1.1) NOERROR. The stack
+  is not wired to the LAN yet.
+- Memory in service: Unbound 11,976 kB resident, the blocker's peak 58,588 kB.
+
+**Not yet known.** The first unattended refresh (04:30 on 2026-12-12), judged by `--check-only --no-bench`
+afterwards. Then v0.1.1: the same binary with the corrected kit, notes prepared in
+[docs/releases/v0.1.1.md](../releases/v0.1.1.md).
