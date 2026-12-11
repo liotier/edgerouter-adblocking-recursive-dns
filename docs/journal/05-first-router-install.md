@@ -39,9 +39,16 @@ as the unit's user with its descriptor limit and library path; Unbound must answ
 replays the router's upgrade situation. Negative control: on the v0.1.0 kit it fails four checks, two of them
 with the router's message word for word; on the corrected kit it passes. It runs in CI.
 
-Two traps in writing it, both in the test, not the product: killing the background shell left qemu running
-(the job is now qemu itself, reaped with `wait`), and a test that queries a port must first prove the port
-was free.
+Four traps in writing it, all in the test, not the product:
+- killing the background shell left qemu running (the job is now qemu itself, reaped with `wait`);
+- a test that queries a port must first prove that the port was free;
+- on GitHub's runner, qemu segfaulted running the MIPS `unbound-checkconf`, which passed in the sandbox with the
+  same qemu build. With `-L`, a path missing from the sysroot falls back to the host's, and the guest's glibc
+  2.24 loader was reading the host's x86 `/etc/ld.so.cache` (seen with `strace` on the host). An empty cache
+  in the sysroot fixed it; that the host cache caused the segfault is inferred from that;
+- `unbound-checkconf` as `nobody` printed "cannot chdir(<checkout>): Permission denied" and still exited 0:
+  the test had inherited a working directory systemd never gives a system unit. It now runs the unit's
+  commands from `/`, and an `error:` line fails the check whatever the exit status.
 
 **Not yet known.** Everything after the install: the updater on the router, the daemons as `nobody` under the
 real systemd 232, the self-test, and the benchmark. Next: the same script, pointed at the corrected kit.
