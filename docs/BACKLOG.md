@@ -60,9 +60,11 @@ repository session. Dates are when the item was written.
     ([NOTES.md](../République-ER6P-configuration/NOTES.md)). Until then, no cable goes into `eth2`. (2026-12)
 17. **DNS bypass by clients** (DNS over HTTPS, private DNS): a firewall policy decision. (2026-12-10)
 18. **A `.deb` of the kit, published with the releases** (owner's preference, 2026-12-11; not a request to
-    Debian, whose archive has had no big-endian MIPS since buster). Open questions before deciding: whether
-    `/config/data/firstboot/install-packages` reinstalls packages after a firmware upgrade on EdgeOS 3.0.1
-    (community-documented, not verified here); which mechanism then owns persistence (dpkg and firstboot for
+    Debian, whose archive has had no big-endian MIPS since buster). Measured on the router (2026-12-11): dpkg
+    1.18.25; `/config/data/firstboot` does not exist by default; `/etc/ubnt/ubnt-rcS/ubnt-rcS.sh` is the only
+    file under `/etc`, `/opt/vyatta`, `/usr/sbin` and `/sbin` that names `install-packages`. Open questions
+    before deciding: when and how that script installs them (every boot or after an upgrade only, before or
+    after the configuration loads); which mechanism then owns persistence (dpkg and firstboot for
     the code, `/config` for state only, replacing the `post-config.d` link hook); Unbound's stretch libraries
     stay private (installing `libssl1.1` and the others system-wide could replace EdgeOS's own); build with
     `dpkg-deb -Zxz`, because stretch's dpkg 1.18 cannot read the zstd that Ubuntu's `dpkg-deb` writes by
