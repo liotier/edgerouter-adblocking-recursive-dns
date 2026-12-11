@@ -16,10 +16,10 @@ repository session. Dates are when the item was written.
    it; v0.1.0's kit is defective and is not to be promoted. (2026-12-11)
 3. **Router: clock and bootstrap path.** `date` right after a reboot and `cat /etc/resolv.conf`: decides
    whether the public fallback can ever be switched off ([operations.md](guide/operations.md), "Clock at boot").
-   Known since 2026-12-11: the boot script sets the clock from `/etc/ubnt/last_time` (2015-01-01 if missing),
-   which held that day's 06:25, probably written by `/etc/cron.daily/ubnt-time`; Unbound tolerates up to 24 h
-   of skew for long-lived signatures ([operations.md](guide/operations.md)). Still to read: that script,
-   `ubnt-init.sh`'s use of the file, and the cron time. (2026-12-11)
+   Known since 2026-12-11: the clock at boot comes from `/etc/ubnt/last_time`, written at shutdown and daily
+   at 06:25 (2015-01-01 if missing); a clean reboot starts about a minute behind, and Unbound tolerates up to
+   24 h of skew for long-lived signatures ([operations.md](guide/operations.md)). Still to check: `date`
+   right after a real reboot, and the resolver path (`/etc/resolv.conf`) for the 2015 case. (2026-12-11)
 4. **Router: runbook step B0** (how EdgeOS writes the `options` lines). (2026-12-10)
 
 ## Site configuration (République-ER6P-configuration)
