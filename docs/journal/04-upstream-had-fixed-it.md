@@ -30,3 +30,12 @@ the dormant direct-to-ONT port without any forward filter (whether plugging the 
 the LAN depends on what the ISP routes to it: inferred, untested);
 DHCPv6 replies dropped by the router's own filter; the web interface's legacy ciphers; no SSH key (the ER-X was
 lost to a forgotten password); and a clock that starts in 2015, which a validating resolver cannot ignore.
+
+**Later the same day: releasing.** The session could not create the release (HTTP 403 from its GitHub
+gateway, despite an admin token), so the owner publishes from a workstation with `build/release.sh`, which
+builds in a clean container and refuses to publish unless the committed checksums are reproduced. Writing it
+exposed two defects in the previous hour's work: CI's "same bytes" step compared the binary with a checksum the
+build had just rewritten (it could not fail; the binary had in fact been reproduced, as hashing the CI
+artifact showed), and the source archive's file modes depended on the build user's umask (GitHub's runner
+produced a different archive). Modes are now normalized, the archive has a tracked checksum, CI runs
+`make reproduce`, and a full dry run of the release script passed in the sandbox.
