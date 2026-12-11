@@ -301,6 +301,10 @@ Reading the table:
   unlisted query at every size, 29 times less than the stock build at full size. The rise from 160 to 230 µs is
   seven ticks of the 10 ms kernel clock over 1,000 queries: near the resolution of the method; whether it is
   the extra reads of the binary search (section 7) is **not established**.
+- **Against our table-based fix** (section 1, 2026-12-10, the earlier list): 160 to 200 µs there, 160 to 230 µs
+  here. The gap, at most three ticks over 1,000 queries, is between different lists, days and dnsmasq bases,
+  so the binary search's extra reads (about 15 per missed suffix against one) have **no measurable cost** on
+  this router at this resolution. A null result, and the reason the table is not proposed upstream.
 - **The stock figure reproduces:** 6,690 µs at 1,174,320 entries against 6,710 µs at 1,204,481 on the earlier
   list (section 1), measured on another day.
 - **The knee does not:** on this list the stock cost rises almost linearly from 200,000 entries (about 5.5 µs

@@ -41,10 +41,16 @@ Before the fix, instrumented on a similar list, the walk visited 8,600
 to 120,000 entries per query for the ordinary names we tried, which
 implies about 150 ns per entry on this router. We had reached the same
 diagnosis independently and only found this thread afterwards. Our own
-fix precomputed, for each entry, the index of the next shorter one. On
-x86 it measured the same as master and gave identical replies on 25,000
-queries, but it needs a table of 4 bytes per entry (4.7 MB here) where
-the binary search needs nothing, so we are not proposing it.
+fix precomputed, for each entry, the index of the next shorter one: one
+read per missed suffix where the binary search takes about 15. A CPU on
+which each entry of the old walk cost 150 ns is where that difference
+could show, and it does not: on the router our fix measured 160 to 200
+us per query at every size (on the earlier list), master 160 to 230 us,
+against 160 to 180 us for the stock build with only 1,000 entries. The
+gap is at most three ticks of the 10 ms clock over 1,000 queries,
+between different lists and days. On x86 both measured the same and gave
+identical replies on 25,000 queries. As the table also costs 4 bytes per
+entry (4.7 MB here), we are not proposing it.
 
 Thanks,
 <NAME>
@@ -56,7 +62,8 @@ Checklist before sending: put your name in place of `<NAME>`; if your mail clien
 archive's link, add the header `In-Reply-To: <614d044c-8930-4b85-b39c-3475e72fef14@thekelleys.org.uk>` (Simon's
 message, as the archive's reply link gives it) so that the reply threads; the figures are those of
 [findings section 8](../../docs/findings/findings.md) (router, 2026-12-11); the scan counts are the range of the ordinary
-names in section 2's table (the earlier list, hence "a similar list"; `x.co` and `nodots` left out as not ordinary); the expected answers are those of the self-test in the third
+names in section 2's table (the earlier list, hence "a similar list"; `x.co` and `nodots` left out as not ordinary); the figures for our own fix are those of section 1 (router, 2026-12-10, the earlier
+list); the expected answers are those of the self-test in the third
 acceptance run ([journal 05](../../docs/journal/05-first-router-install.md)). Nothing about the household or
 the network. Not claimed, because unverified: that the Octeon III core is in-order (an earlier version of this
 draft said so).
