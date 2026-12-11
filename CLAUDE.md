@@ -20,6 +20,16 @@ configuration (`République-ER6P-configuration/`). Start with [README.md](README
   `load` replaces the whole candidate. In configuration mode, operational commands need the `run` prefix.
 - Do not run `localdns/install/` or `bench/` scripts against anything but a fake root or the sandbox.
 
+## Branches and releases
+
+- All work happens on the session's `claude/` branch; `main` is tidied up at the end, by the owner's decision.
+  Do not open pull requests into `main` unless asked.
+- Cloud sessions cannot create GitHub releases (the gateway answers HTTP 403, "not permitted for this session
+  type", even with an admin token). Prepare the assets and notes and hand them to the owner:
+  [docs/RELEASING.md](docs/RELEASING.md).
+- Deferred by the owner (2026-12-11): the direct-to-ONT project and the WAN firewall changes. Do not propose
+  them again before the owner reopens them ([docs/BACKLOG.md](docs/BACKLOG.md), item 16).
+
 ## Hard rules
 
 - **No credentials in git.** Anything from the router goes through

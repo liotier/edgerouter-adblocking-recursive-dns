@@ -14,10 +14,9 @@ repository session. Dates are when the item was written.
 
 ## Site configuration (République-ER6P-configuration)
 
-5. **Apply [proposed-changes.md](../République-ER6P-configuration/proposed-changes.md) 1 to 4**: IPv4
-   `WAN_IN`, `WANv6_IN` and DHCPv6 on `eth2`, an SSH key, no legacy GUI ciphers. Item 2 before any cable
-   goes into `eth2`: that port has no forward filter at all (whether the ISP would route the LAN's prefix to
-   it is inferred, not tested). (2026-12-11)
+5. **SSH key** ([proposed change 3](../République-ER6P-configuration/proposed-changes.md)): the owner, soon. Then the
+   **clock and NTP** check (item 3 above, proposed change 5). Legacy GUI ciphers (change 4): pending, minor.
+   The WAN firewall changes (1 and 2) are deferred with the direct-to-ONT project (item 16). (2026-12-11)
 6. **Run `tools/pull-config.sh` once** and commit the result: checks the script and records the running
    configuration as the router reports it. (2026-12-11)
 
@@ -48,7 +47,10 @@ repository session. Dates are when the item was written.
 
 ## Later
 
-16. **Direct-to-ONT** on `eth2` with prefix delegation: a stable LAN prefix without the box's DMZ page. Needs
-    item 5, a capture of the box's own DHCP exchange (vendor class, option 16), and a fallback the household
-    can perform by moving one cable ([NOTES.md](../République-ER6P-configuration/NOTES.md)). (2026-12)
+16. **Future endeavour, deferred by the owner on 2026-12-11: direct-to-ONT and the WAN firewall.**
+    `eth2` with prefix delegation (a stable LAN prefix without the box's DMZ page), together with the firewall
+    work it depends on: proposed changes 1 and 2 (IPv4 `WAN_IN`; `WANv6_IN` and DHCPv6 on `eth2`), or a
+    zone-based policy instead. Also needs a capture of the box's own DHCP exchange (vendor class, option 16)
+    and a fallback the household can perform by moving one cable
+    ([NOTES.md](../République-ER6P-configuration/NOTES.md)). Until then, no cable goes into `eth2`. (2026-12)
 17. **DNS bypass by clients** (DNS over HTTPS, private DNS): a firewall policy decision. (2026-12-10)

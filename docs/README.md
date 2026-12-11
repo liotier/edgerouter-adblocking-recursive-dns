@@ -7,6 +7,7 @@
 | [journal/](journal/) | the curious, and the next AI assistant | how it went, in order, [including the mistakes](journal/lessons.md) |
 | [decisions/](decisions/) | maintainers | one record per design choice, with what would reopen it |
 | [BACKLOG.md](BACKLOG.md) | maintainers | what is next, in order |
+| [RELEASING.md](RELEASING.md) | maintainers | how a release is prepared and published |
 
 The owner's own router is documented apart, in [République-ER6P-configuration/](../République-ER6P-configuration/);
 what was sent (or not) to upstream projects is in [upstream/](../upstream/).

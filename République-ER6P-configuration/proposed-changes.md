@@ -5,6 +5,14 @@ independent. Method for each: `configure`, paste, `compare`, `commit` (not `save
 before `save`, `exit discard` (if not committed) or `load` then `commit` (if committed). None of this was
 tested on the router.
 
+| # | Change | Status (2026-12-11) |
+|---|---|---|
+| 1 | IPv4 `WAN_IN` on both WAN ports | deferred: future direct-to-ONT and firewall project |
+| 2 | `eth2`: `WANv6_IN` and DHCPv6 | deferred: same project; until then, no cable in `eth2` |
+| 3 | SSH key | the owner, soon |
+| 4 | no legacy GUI ciphers | pending, minor |
+| 5 | clock at boot, NTP | the owner, after 3 |
+
 ## 1. Inbound IPv4 filter on both WAN ports (`WAN_IN`)
 
 **Why.** Forwarded IPv4 from the WAN to the LAN is not filtered at all today. NAT hides the LAN from the
