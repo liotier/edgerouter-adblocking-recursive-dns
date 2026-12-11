@@ -1,5 +1,5 @@
-# Continuous integration. NOTE: this workflow was written without being run on GitHub; its commands were
-# run by hand in a sandbox. Expect to fix a detail on the first run.
+# Continuous integration. Written and run by hand in a sandbox before the first push; the first run on
+# GitHub may still need a small fix.
 name: ci
 on:
   push:
@@ -7,37 +7,47 @@ on:
 
 jobs:
   scripts:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - name: Install tools
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends dnsmasq-base ldnsutils shellcheck systemd
-      - name: Syntax check
-        run: for f in blocker/*.sh install/*.sh bin/*.sh dnsmasq/build-static.sh bench/*.sh tests/*.sh; do bash -n "$f"; done
-      - name: ShellCheck (warnings and errors)
-        run: shellcheck -S warning -x blocker/*.sh install/*.sh bin/*.sh dnsmasq/build-static.sh bench/*.sh tests/*.sh
-      - name: Updater tests (fixtures served on localhost)
-        run: DNSMASQ_TEST_BIN="$(command -v dnsmasq)" tests/test-updater.sh
+      - name: Syntax check and ShellCheck
+        run: make lint
+      - name: Updater and sanitizer tests (fixtures served on localhost)
+        run: DNSMASQ_TEST_BIN="$(command -v dnsmasq)" make test
       - name: Pinned package list is well formed
         run: |
-          test "$(grep -c . unbound/SHA256SUMS)" -eq "$(grep -c . unbound/debs.urls)"
-          grep -Eq '^[0-9a-f]{64}  [^ ]+$' unbound/SHA256SUMS
+          test "$(grep -c . localdns/unbound/SHA256SUMS)" -eq "$(grep -c . localdns/unbound/debs.urls)"
+          grep -Eq '^[0-9a-f]{64}  [^ ]+$' localdns/unbound/SHA256SUMS
+      - name: The router configuration in the repository holds no password hash
+        run: '! grep -rnE "\\\$[1256]\\\$|encrypted-password|pre-shared-secret" République-ER6P-configuration/config/'
 
-  patches:
-    runs-on: ubuntu-latest
+  blocker-binary:
+    # Rebuild the blocker from the pinned, signed upstream commit and check that the result is the
+    # checksum committed in localdns/dist/ (the build is reproducible with Ubuntu 24.04's cross toolchain).
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Patches apply to dnsmasq 2.91 and the result builds natively
+      - name: Install the cross toolchain
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-mips-linux-gnu libc6-dev-mips-cross binutils-mips-linux-gnu qemu-user ldnsutils
+      - name: Build
+        run: build/dnsmasq/build-static.sh
+      - name: Same bytes as the committed checksum
+        run: make check-binary
+      - name: Smoke test under qemu, unprivileged, no NSS lookup
         run: |
-          mkdir -p "$RUNNER_TEMP/dm" && cd "$RUNNER_TEMP/dm"
-          curl -fsSLO https://thekelleys.org.uk/dnsmasq/dnsmasq-2.91.tar.gz
-          tar xzf dnsmasq-2.91.tar.gz && cd dnsmasq-2.91
-          for p in 0001-numeric-ids 0002-lookup-next-diff; do patch -p1 -s < "$GITHUB_WORKSPACE/dnsmasq/patches/$p.patch"; done
-          make -j2 COPTS="-DNO_DBUS -DNO_DHCP -DNO_DHCP6 -DNO_TFTP -DNO_SCRIPT -DNO_AUTH -DNO_IPSET -DNO_NFTSET -DNO_CONNTRACK -DNO_IDN -DNO_INOTIFY -DNO_UBUS"
-          ./src/dnsmasq --version | head -1
-      - name: Upstream patch applies to dnsmasq 2.93
-        run: |
-          mkdir -p "$RUNNER_TEMP/dm93" && cd "$RUNNER_TEMP/dm93"
-          curl -fsSLO https://thekelleys.org.uk/dnsmasq/dnsmasq-2.93.tar.gz
-          tar xzf dnsmasq-2.93.tar.gz && cd dnsmasq-2.93
-          git apply --check "$GITHUB_WORKSPACE/upstream/0001-Avoid-a-linear-scan-in-lookup_domain.patch"
+          B=$(ls localdns/dist/dnsmasq-*-mips-static)
+          printf 'local=/blocked.example/\n' > /tmp/blk.conf
+          sudo cp "$B" /usr/local/bin/dnsmasq-mips && sudo chmod 755 /usr/local/bin/dnsmasq-mips
+          sudo setpriv --reuid=65534 --regid=65534 --clear-groups qemu-mips /usr/local/bin/dnsmasq-mips -k --user= --group= --pid-file= \
+            --port=5399 --listen-address=127.0.0.1 --bind-interfaces --no-resolv --no-hosts --conf-file=/tmp/blk.conf &
+          sleep 5
+          drill -p 5399 @127.0.0.1 sub.blocked.example A | grep -q 'rcode: NXDOMAIN'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dnsmasq-mips-static
+          path: |
+            localdns/dist/dnsmasq-*-mips-static
+            localdns/dist/dnsmasq-*-mips-static.sha256
+            localdns/dist/dnsmasq-*-source.tar.gz

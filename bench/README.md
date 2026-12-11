@@ -2,7 +2,7 @@
 
 Three scripts that start a **throwaway** dnsmasq on 127.0.0.1:5399 (not the production one), load the first
 N names of a list as `local=/name/`, and query it. They are what produced the router table in
-[docs/findings.md](../docs/findings.md); how to read them is in [docs/methodology.md](../docs/methodology.md).
+[docs/findings/findings.md](../docs/findings/findings.md); how to read them is in [docs/findings/methodology.md](../docs/findings/methodology.md).
 
 | Script | Question | Output |
 |---|---|---|
@@ -17,8 +17,11 @@ N names of a list as `local=/name/`, and query it. They are what produced the ro
 sed -n 's|^local=/\(.*\)/$|\1|p' /config/user-data/localdns/var/blocklist.conf | head -n 1204481 > domains.txt
 
 ./dm-knee-test.sh domains.txt /usr/sbin/dnsmasq                                   # stock
-./dm-knee-test.sh domains.txt /config/user-data/localdns/bin/dnsmasq-blocker      # patched
+./dm-knee-test.sh domains.txt /config/user-data/localdns/bin/dnsmasq-blocker      # upstream master (9e457b1 and later)
 ```
+
+The scripts pass `--user= --group=` so that a static build (which cannot resolve user names on EdgeOS)
+runs; the throwaway instance then keeps the privileges it was started with (root, on loopback only).
 
 Requirements: `bash`, `awk`, `drill` (package `ldnsutils`; on the router the installer provides
 `/config/user-data/localdns/bin/drill`, and `DRILL=` points the scripts at it), `getconf`, and a dnsmasq
@@ -40,6 +43,6 @@ not on a router that is short of memory. They do not touch the EdgeOS configurat
   give a granularity of 10 microseconds. Differences under about 30 microseconds are noise.
 - `drill`'s own CPU is not counted (it is another process); the queries are sent one at a time, so the
   query rate is bounded by `drill`'s start-up cost, not by dnsmasq.
-- The "VmHWM 4 kB" at 1,000 entries in one row of the patched table is an artefact of the script reading
+- The "VmHWM 4 kB" at 1,000 entries in one row of the 2.91r3 table is an artefact of the script reading
   the process before it finished loading; ignore it.
 - One run per cell: repeat before quoting a difference smaller than about 20 %.

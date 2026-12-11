@@ -1,11 +1,11 @@
 #!/bin/bash
-# test-updater.sh - exercises blocker/blocker-update.sh against synthetic lists served on localhost.
+# test-updater.sh - exercises localdns/blocker/blocker-update.sh against synthetic lists served on localhost.
 # Needs bash, curl, python3 (for a throwaway HTTP server), flock, awk. The apply tests also need
 # a native dnsmasq and drill: DNSMASQ_TEST_BIN=/path/to/dnsmasq (they are skipped otherwise).
 # Usage: tests/test-updater.sh        Exit status: number of failed assertions.
 set -u
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-UPD=$HERE/blocker/blocker-update.sh
+UPD=$HERE/localdns/blocker/blocker-update.sh
 T=$(mktemp -d /tmp/updater-test.XXXXXX); trap 'kill $HTTP $DM 2>/dev/null; rm -rf "${T:?}"' EXIT
 HTTP=""; DM=""; fails=0
 ok()  { echo "ok    $*"; }

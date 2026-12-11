@@ -1,0 +1,91 @@
+# Building the blocker binary
+
+The blocker is **upstream dnsmasq, unmodified**, cross-compiled statically for the Octeon EdgeRouters. You
+can rebuild it bit for bit, which is how you check that the binary in a release corresponds to the source.
+
+## What is built
+
+- **Source**: upstream git, a pinned commit ([`build/dnsmasq/UPSTREAM`](../../build/dnsmasq/UPSTREAM)), whose
+  OpenPGP signature is verified against Simon Kelley's key (full fingerprint pinned:
+  `D6EACBD6EE46B834248D111215CDDA6AE19135A2`). Upstream signs every commit; release tags are not signed.
+  Today: `8c43e4da4c92`, "2.93-62-g8c43e4d" (2026-12-06), chosen because it contains the `lookup_domain()`
+  fix (9e457b1) and the post-2.93 security fixes ([upstream/dnsmasq/README.md](../../upstream/dnsmasq/README.md)).
+- **Patches**: none ([`build/dnsmasq/patches/README.md`](../../build/dnsmasq/patches/README.md)). The script
+  would apply any `*.patch` there and mark the version `+localN`.
+- **Features**: a DNS forwarder only (`-DNO_DBUS -DNO_DHCP -DNO_DHCP6 -DNO_TFTP -DNO_SCRIPT -DNO_AUTH
+  -DNO_IPSET -DNO_NFTSET -DNO_CONNTRACK -DNO_IDN -DNO_INOTIFY -DNO_UBUS`), `-O2 -mfp32 -static`, stripped:
+  about 1.2 MB.
+- **Target**: MIPS32 release 2, big-endian, o32 (ELF flags `0x70001007`, identical to the router's own
+  binaries). The ER-6P is the only router it ran on. It cannot run on the little-endian MediaTek models
+  (ER-X family): see [other-routers.md](other-routers.md).
+
+## Build
+
+On Debian or Ubuntu (tested on Ubuntu 24.04):
+
+```bash
+sudo apt-get install git gnupg curl make gcc-mips-linux-gnu libc6-dev-mips-cross binutils-mips-linux-gnu
+build/dnsmasq/build-static.sh          # or: make binary
+make check-binary
+```
+
+Output in `localdns/dist/`:
+
+| File | |
+|---|---|
+| `dnsmasq-2.93-62-g8c43e4d-mips-static` | the binary (git-ignored: a release asset) |
+| `dnsmasq-2.93-62-g8c43e4d-mips-static.sha256` | its checksum (tracked) |
+| `dnsmasq-2.93-62-g8c43e4d-source.tar.gz` | the exact tree that was compiled (git-ignored: a release asset) |
+
+Offline: `GIT_DIR_CACHE=/path/to/a/clone KEYFILE=/path/to/srkgpg.txt build/dnsmasq/build-static.sh`. Another
+commit: `DNSMASQ_COMMIT=<40 hex digits>` (it must be signed by the pinned key). A native build, to run the
+tests on the build host: `CROSS= CFLAGS_EXTRA= build/dnsmasq/build-static.sh`.
+
+**The key.** The script downloads `https://thekelleys.org.uk/srkgpg.txt`, from the same site as the source:
+that protects against tampering in transit, not against a compromised site, which is why it compares the
+full fingerprint with the pinned value. Cross-check that fingerprint against another source before trusting
+it, for instance a keyserver: `gpg --keyserver keyring.debian.org --recv-keys E19135A2`, as Simon Kelley
+suggests in https://lists.thekelleys.org.uk/pipermail/dnsmasq-discuss/2017q4/011808.html.
+
+## Reproducibility
+
+Two builds in separate directories on 2026-12-11 produced identical bytes:
+
+| | |
+|---|---|
+| Host | Ubuntu 24.04.5 |
+| gcc (cross) | `gcc-mips-linux-gnu` 4:12.2.0-4 (gcc 12.4.0) |
+| C library | `libc6-dev-mips-cross` 2.39 |
+| Commit | `8c43e4da4c92fab144c04d9805d76cd95bc18fab` |
+| Binary | SHA-256 `e78c4119680011b980bad0d8937fb50798f5752950c334623aaca89e02082ea7` |
+| Source archive | SHA-256 `3dff03da3c155f1887a59133cb0bcd78f5ac740fdb65218cdda60a19bf8161fc` |
+
+A different toolchain gives a different, equally valid binary: compare behaviour (the tests below), not
+hashes. The CI workflow rebuilds the binary and checks it against the committed `.sha256`.
+
+## Static glibc and NSS
+
+A static glibc cannot load the router's NSS modules (`/etc/nsswitch.conf`: `passwd: compat`), so any user
+or group **name** lookup inside the binary fails. The unit therefore starts dnsmasq as `nobody` (systemd
+resolves the name, with the router's own libraries) and passes `--user= --group=`, which makes dnsmasq skip
+the lookups entirely. Do not remove those two options. Details and the check under qemu:
+[findings.md, section 7](../findings/findings.md#7-upstream-had-fixed-it-first-2026-12-11).
+
+## Licences
+
+dnsmasq is GPL version 2 or 3: whoever distributes the binary must also make the corresponding source
+available, which is why the source archive is produced next to it and belongs in the same release. The
+binary also contains a statically linked glibc (LGPL 2.1 or later), whose terms for static linking ask that
+users can relink the program against a modified library; the build script and the distribution's glibc
+source package are what allow that. A musl-based build would remove that question (and the NSS one);
+it has not been tried.
+
+## Checks
+
+- `make check-binary`: the checksum.
+- `file localdns/dist/dnsmasq-*-mips-static`: "ELF 32-bit MSB executable, MIPS, MIPS32 rel2, statically linked".
+- Under qemu-user, unprivileged, the way the router runs it (as in CI):
+  `sudo setpriv --reuid=65534 --regid=65534 --clear-groups qemu-mips ./dnsmasq-...-mips-static -k --user= --group= --pid-file= --port=5399 --listen-address=127.0.0.1 --no-resolv --conf-file=blk.conf`
+- `build/dnsmasq/tests/equiv_test.py conf binA binB [extra.conf]`: whole-reply comparison of two native
+  builds on the same list (used to compare 2.93, our archived patch, and master).
+- `bench/`: timing on the target ([bench/README.md](../../bench/README.md)).

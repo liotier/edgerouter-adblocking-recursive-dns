@@ -1,0 +1,15 @@
+# Upstream dnsmasq that the blocker binary is built from. Sourced by build-static.sh.
+# Pin a commit, not a branch: the build must be reproducible and reviewable.
+#
+# Why this commit (2026-12-06, "v2.93-62-g8c43e4d"), and not the 2.93 release:
+#   - it contains 9e457b1 "Use binary search to find next shorter domain length in lookup_domain()"
+#     (applied by Simon Kelley on 2026-11-30, dnsmasq-discuss 2026q4/018657), which removes the linear
+#     scan this project had measured and patched (upstream/dnsmasq/README.md);
+#   - it contains a dozen security fixes made after 2.93 (OOB reads in find_soa() and edns0.c, a DNSSEC
+#     bypass in prove_non_existence_nsec(), a DNS name buffer overflow, SAD DNS mitigation), which the
+#     earlier 2.91-based binary lacked.
+# Move to the 2.94 release tag's commit once it exists, and re-run the router benchmark (bench/).
+DNSMASQ_GIT_URL=https://thekelleys.org.uk/git/dnsmasq.git
+DNSMASQ_COMMIT_PINNED=8c43e4da4c92fab144c04d9805d76cd95bc18fab
+# Simon Kelley's OpenPGP key (https://thekelleys.org.uk/srkgpg.txt); every upstream commit is signed with it.
+DNSMASQ_KEY_FPR=D6EACBD6EE46B834248D111215CDDA6AE19135A2

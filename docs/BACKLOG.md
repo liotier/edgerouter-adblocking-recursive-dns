@@ -1,0 +1,53 @@
+# Backlog
+
+Ordered by what blocks what. "Router" means the owner runs it; "sandbox" means it can be done from a
+repository session. Dates are when the item was written.
+
+## Before wiring the stack into the router (runbook phase B)
+
+1. **Router: benchmark the upstream binary** (runbook step A5). Expected about 200 µs per unlisted query at
+   every list size. Completes [upstream/dnsmasq/tested-by-reply-draft.md](../upstream/dnsmasq/tested-by-reply-draft.md). (2026-12-11)
+2. **Router: daemons as `nobody`** (runbook step A6): first run of the unprivileged units. (2026-12-11)
+3. **Router: clock and bootstrap path.** `date` right after a reboot and `cat /etc/resolv.conf`: decides
+   whether the public fallback can ever be switched off ([operations.md](guide/operations.md), "Clock at boot"). (2026-12-11)
+4. **Router: runbook step B0** (how EdgeOS writes the `options` lines). (2026-12-10)
+
+## Site configuration (République-ER6P-configuration)
+
+5. **Apply [proposed-changes.md](../République-ER6P-configuration/proposed-changes.md) 1 to 4**: IPv4
+   `WAN_IN`, `WANv6_IN` and DHCPv6 on `eth2`, an SSH key, no legacy GUI ciphers. Item 2 matters most: as
+   configured, plugging the ONT into `eth2` exposes every LAN host over IPv6. (2026-12-11)
+6. **Run `tools/pull-config.sh` once** and commit the result: checks the script and records the running
+   configuration as the router reports it. (2026-12-11)
+
+## Blocking quality
+
+7. **Replay real queries** against the built list (recipe in [blocklists.md](guide/blocklists.md)): what the
+   router would block that the Pi-hole did not (subtree semantics), and the reverse. Decide AdguardDNS and TIF
+   full/medium with the result. (2026-12-10)
+8. **Canary guard in the updater**: refuse a list that blocks a name in a short "must resolve" list or a
+   public suffix (`co.uk`, `github.io`, ...), since `local=` blocks subtrees. Sandbox. (2026-12-11)
+9. **CNAME cloaking**: measure how much of the Pi-hole's blocking came from deep CNAME inspection (its query
+   log marks those as "blocked (CNAME)"); if it matters, follow the `--blocklist` series or add a CNAME check.
+   (2026-12-11)
+
+## Software
+
+10. **A current Unbound, static, from source**, with the dnsmasq toolchain (OpenSSL and expat built in, run as
+    `nobody`, RFC 5011 trust-anchor tracking). Removes the 2018 code from the data path. Sandbox, then router.
+    (2026-12-11)
+11. **Move the dnsmasq pin to the 2.94 release** when it exists; rerun the benchmark. (2026-12-11)
+12. **Follow dnsmasq `--blocklist`** (Roman Valls Guimera, v2 in 2026q4/018659): 8 bytes per name and CNAME
+    targets. Test if merged. (2026-12-11)
+13. **No blocking gap at refresh**: the blocker restarts for about 10 s per refresh, and queries go to Unbound
+    unfiltered meanwhile. `servers-file=` is re-read on SIGHUP and, per the man page, accepts `server=` lines, which
+    should include `server=/name/` (the same as `local=`; to verify); measure whether a reload is faster and keeps answering. Sandbox, then router. (2026-12-11)
+14. **A dedicated user** for each daemon instead of the shared `nobody`, created by the boot hook. (2026-12-11)
+15. **A musl build** of the blocker: no NSS question at all, no LGPL static-linking question. (2026-12-11)
+
+## Later
+
+16. **Direct-to-ONT** on `eth2` with prefix delegation: a stable LAN prefix without the box's DMZ page. Needs
+    item 5, a capture of the box's own DHCP exchange (vendor class, option 16), and a fallback the household
+    can perform by moving one cable ([NOTES.md](../République-ER6P-configuration/NOTES.md)). (2026-12)
+17. **DNS bypass by clients** (DNS over HTTPS, private DNS): a firewall policy decision. (2026-12-10)

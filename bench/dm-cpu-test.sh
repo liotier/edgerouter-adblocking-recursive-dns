@@ -17,7 +17,7 @@ for SIZE in 1000 400000 "$N"; do
   [ "$SIZE" -le "$N" ] || continue
   echo; echo "=== $SIZE entries"
   head -n "$SIZE" "$DOM" | awk '{print "local=/" $0 "/"}' > "$CONF"; : > "$LOG"
-  ( ulimit -v 700000; exec nice -n 19 "$BIN" -k --port=$PORT --listen-address=127.0.0.1 --bind-interfaces --no-resolv --no-hosts --conf-file="$CONF" --cache-size=150 --pid-file=/tmp/dm-test.pid --log-facility=/dev/null ) &
+  ( ulimit -v 700000; exec nice -n 19 "$BIN" -k --user= --group= --port=$PORT --listen-address=127.0.0.1 --bind-interfaces --no-resolv --no-hosts --conf-file="$CONF" --cache-size=150 --pid-file=/tmp/dm-test.pid --log-facility=/dev/null ) &
   PID=$!; ok=0
   for i in $(seq 1 300); do
     kill -0 $PID 2>/dev/null || { echo "dnsmasq exited during load"; break; }

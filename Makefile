@@ -1,11 +1,12 @@
-# Convenience targets. Nothing here is needed on the router.
-SCRIPTS := blocker/*.sh install/*.sh bin/*.sh dnsmasq/build-static.sh bench/*.sh tests/*.sh
+# Convenience targets for the build host. Nothing here runs on the router.
+SCRIPTS := localdns/blocker/*.sh localdns/install/*.sh localdns/bin/*.sh build/dnsmasq/build-static.sh \
+           bench/*.sh tests/*.sh République-ER6P-configuration/tools/*.sh
 
 .PHONY: help lint test binary check-binary
 help:
 	@echo "make lint          bash -n and shellcheck on every script"
-	@echo "make test          the updater test suite (set DNSMASQ_TEST_BIN=/usr/sbin/dnsmasq for the apply tests)"
-	@echo "make binary        cross-build dist/dnsmasq-blocker-*-mips-static (see docs/building.md)"
+	@echo "make test          updater and sanitizer test suites (DNSMASQ_TEST_BIN=/usr/sbin/dnsmasq adds the apply tests)"
+	@echo "make binary        cross-build localdns/dist/dnsmasq-<version>-mips-static from the pinned upstream commit"
 	@echo "make check-binary  verify the checksum of the built binary"
 
 lint:
@@ -14,9 +15,10 @@ lint:
 
 test:
 	tests/test-updater.sh
+	République-ER6P-configuration/tools/test-sanitize.sh
 
 binary:
-	dnsmasq/build-static.sh
+	build/dnsmasq/build-static.sh
 
 check-binary:
-	cd dist && sha256sum -c dnsmasq-blocker-*-mips-static.sha256
+	cd localdns/dist && sha256sum -c dnsmasq-*-mips-static.sha256

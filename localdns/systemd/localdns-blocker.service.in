@@ -1,0 +1,30 @@
+[Unit]
+Description=localdns: dnsmasq blocker on 127.0.0.1:5301 (upstream dnsmasq, static build)
+After=localdns-unbound.service
+Wants=localdns-unbound.service
+# No list yet (fresh install): stay quiet; the first run of localdns-blocker-update.service creates it.
+ConditionPathExists=@HOME@/var/blocklist.conf
+
+[Service]
+Type=simple
+# Unprivileged from the start: systemd (dynamically linked, using the router's NSS) drops to nobody, and
+# dnsmasq is told not to look up any user or group (--user= --group= empty). A static glibc binary cannot
+# load the router's NSS modules ("passwd: compat"), so a name lookup inside dnsmasq would fail; with both
+# options empty it never makes one (docs/findings/findings.md, section 5). Port 5301 needs no privilege.
+User=nobody
+Group=nogroup
+# -k: foreground. --pid-file= (empty): no pid file (systemd tracks the process). --cache-size=0: the
+# router's own dnsmasq in front already caches. --proxy-dnssec: pass Unbound's AD bit through.
+# Upstream servers, optional fallbacks and the blocklist are in etc/blocker.conf. Loading 1.2 M entries
+# takes about 10 s, during which the port is closed and the front end falls through to Unbound.
+ExecStart=@HOME@/bin/dnsmasq-blocker -k --user= --group= --pid-file= --port=5301 \
+  --listen-address=127.0.0.1 --bind-interfaces --no-resolv --no-hosts --proxy-dnssec --cache-size=0 \
+  --conf-file=@HOME@/etc/blocker.conf
+Restart=always
+RestartSec=2
+# Address-space ceiling: a runaway process dies instead of taking the router down (no memory cgroup).
+LimitAS=700M
+OOMScoreAdjust=200
+
+[Install]
+WantedBy=multi-user.target

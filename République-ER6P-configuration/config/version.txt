@@ -1,0 +1,3 @@
+Version:      v3.0.1
+Build ID:     5862409
+HW model:     EdgeRouter 6P

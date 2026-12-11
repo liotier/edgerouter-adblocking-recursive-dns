@@ -1,110 +1,71 @@
 # edgerouter-adblocking-recursive-dns
 
-A **recursive, DNSSEC-validating resolver with network-wide ad and tracker blocking, running on the
-router itself**: Unbound for recursion, a small static dnsmasq for a million-entry blocklist, and the
-router's own dnsmasq left in charge of DHCP and local names. If every other host on the LAN is down, and
-every public resolver and every blocklist server is unreachable, the LAN still resolves.
-
-Built for the **Ubiquiti EdgeRouter 6P** (EdgeOS 3.0.1). It is a **"friendly user" release**: the pieces were run and measured on one router; the deployment kit
-was tested in a sandbox; the complete stack had not yet been wired into a production router when this was
-written. Read [docs/deployment.md](docs/deployment.md) before touching a production
-router, and keep the rollback in mind: everything is reversible until you `save`.
-
-## Why
-
-- A DNS ad blocker usually lives on another machine (Pi-hole on a Raspberry Pi, a NAS, a container). When it
-  is down, so is the Internet for the whole LAN. The router is the one box that must be up anyway.
-- Public resolvers can be withdrawn or blocked for a country; recursing from the router depends on no one.
-- A million-entry blocklist in the router's stock dnsmasq costs **6.7 ms of CPU per query** on a 1 GHz core
-  because of a linear scan in `lookup_domain()`. A 40-line patch brings that to **0.2 ms at any list size**
-  (findings: [docs/findings.md](docs/findings.md); the upstream write-up: [docs/dnsmasq-lookup-scan.md](docs/dnsmasq-lookup-scan.md)).
-
-## What you get
+Shoehorning **ad blocking and recursive, DNSSEC-validating name resolution aboard a Ubiquiti EdgeRouter 6P**,
+so that the LAN keeps resolving when every other box, every public resolver and every blocklist server is
+gone. Unbound recurses; a second dnsmasq holds a million-name blocklist; the router's own dnsmasq stays in
+front, unchanged.
 
 ```
-LAN clients -> EdgeOS dnsmasq :53 (unchanged: DHCP, local names, cache)
-                  |-> 1st: blocker 127.0.0.1:5301  (dnsmasq 2.91, patched, static; NXDOMAIN for listed names)
-                  |          \-> Unbound 127.0.0.1:5335 (+ optional public fallbacks)
-                  \-> 2nd: Unbound 127.0.0.1:5335  (used when the blocker gives no usable answer)
+LAN clients -> EdgeOS dnsmasq :53 (unchanged: cache, local names)
+                  |-> 1st: blocker 127.0.0.1:5301  (upstream dnsmasq, static; NXDOMAIN for listed names)
+                  |          \-> Unbound 127.0.0.1:5335 (+ optional public fallbacks, off by default)
+                  \-> 2nd: Unbound 127.0.0.1:5335  (when the blocker gives no usable answer)
 ```
 
-- **Blocklist URLs in a file** you edit: `etc/sources.conf` (never overwritten by the installer).
-- **Daily refresh** by a systemd timer, built to fail safe: a dead or truncated source keeps its last good
-  copy; a list that changes size implausibly, or that `dnsmasq --test` rejects, is refused; a failed restart
-  rolls back. A failed update never costs you DNS ([docs/operations.md](docs/operations.md)).
-- **Installer, self-test and status scripts**, an uninstaller, a boot hook that survives firmware upgrades.
-- **The patches, the build script, the benchmark scripts and the tests**, with the findings and how they were
-  collected, so that the result can be checked or reused.
+**Status (2026-12-11): friendly-user release, not yet wired into a production router.** Every piece ran on
+an ER-6P during the study; the kit was tested in a sandbox (installer in a fake root, updater test suite,
+the binary under qemu); the router benchmark of the current binary and the wiring are the next steps
+([docs/BACKLOG.md](docs/BACKLOG.md)).
 
-Memory on the router: about 60 MB for the blocker with 1.17 million entries, about 12 MB for Unbound; the
-router has about 840 MB available.
+## What is in this repository
 
-## Quick start
+| Part | Path | For |
+|---|---|---|
+| **The kit** | [`localdns/`](localdns/) | what goes onto the router: installer, fail-safe list updater, systemd units, Unbound configuration, the blocker binary (release asset) |
+| **The guide** | [`docs/guide/`](docs/guide/) | users: [concepts](docs/guide/concepts.md), [deployment runbook](docs/guide/deployment.md) (ER-6P), [operations](docs/guide/operations.md), [blocklists](docs/guide/blocklists.md), [other routers](docs/guide/other-routers.md) |
+| **The research** | [`docs/findings/`](docs/findings/), [`bench/`](bench/), [`build/`](build/) | what was measured and how, the benchmark scripts, the reproducible build |
+| **The story** | [`docs/journal/`](docs/journal/), [`docs/decisions/`](docs/decisions/) | how it went, mistakes included; why each choice was made |
+| **Upstream** | [`upstream/`](upstream/) | what was found in upstream software, what was sent, what is followed |
+| **One real router** | [`République-ER6P-configuration/`](République-ER6P-configuration/) | the author's own ER-6P: sanitized configuration, notes, proposed changes |
 
-On the router (ER-6P, EdgeOS 3.0.1; root):
+## Findings in brief
 
-```sh
-# copy this directory to /config/user-data/, with dist/dnsmasq-blocker-2.91r3-mips-static and its .sha256 (see dist/README.md)
-cd /config/user-data/edgerouter-adblocking-recursive-dns
-./install/install.sh                 # installs and starts the stack on loopback; no effect on the LAN yet
-vi /config/user-data/localdns/etc/sources.conf       # optional: your blocklists
-/config/user-data/localdns/bin/localdns-selftest.sh  # all PASS once the first list has been built (~4 minutes)
+- A million-name `local=` list in dnsmasq up to 2.93 costs **6.7 ms of CPU per query** for unlisted names on
+  the ER-6P's 1 GHz core, because of a linear scan in `lookup_domain()`. This project found and patched it
+  on 2026-12-10, then discovered that **upstream had already fixed it** (commit 9e457b1, applied 2026-11-30).
+  The blocker is now unmodified upstream dnsmasq built from a signed commit: identical replies and identical
+  CPU to our patch on x86; router confirmation pending. [findings](docs/findings/findings.md), [upstream](upstream/dnsmasq/README.md)
+- A static glibc binary cannot resolve user names on EdgeOS (`nsswitch.conf`: `compat`): run it with
+  `--user= --group=` and let systemd drop privileges. Both daemons run as `nobody`.
+- Memory is not the limit (about 50 bytes per name: 60 MB for 1.2 million); Debian stretch's Unbound 1.6.0
+  runs in 12 MB and validates DNSSEC; the router starts with its clock in 2015, which a validator must survive.
+
+## Quick start (ER-6P, EdgeOS 3.0.1)
+
+Read [docs/guide/deployment.md](docs/guide/deployment.md) first: it is a three-phase runbook, reversible until
+`save`. In short: put the binary in `localdns/dist/` (release asset, or `make binary`), copy `localdns/` to the
+router, run `install/install.sh` (no effect on the LAN), check, benchmark, then point the router's dnsmasq at
+the stack with two `options` lines.
+
+Other EdgeRouters and other Linux routers: [docs/guide/other-routers.md](docs/guide/other-routers.md).
+
+## Building and testing (on a workstation)
+
+```bash
+make lint            # bash -n and ShellCheck on every script
+make test            # updater and sanitizer test suites
+make binary          # cross-build the blocker from the pinned, signed upstream commit
+make check-binary    # the checksum committed in localdns/dist/
 ```
-
-Then wire the router's dnsmasq to it (two `set service dns forwarding options` lines, `commit`, soak, then
-`save`): [docs/deployment.md](docs/deployment.md), phase B. The installer never changes the EdgeOS
-configuration.
-
-## Repository layout
-
-| Path | Contents |
-|---|---|
-| `install/` | `install.sh`, `uninstall.sh`, boot hook and wrapper templates |
-| `blocker/` | `blocker-update.sh` (the updater) and the example configuration files |
-| `bin/` | `localdns-selftest.sh`, `localdns-status.sh` |
-| `systemd/` | unit and timer templates |
-| `unbound/` | `unbound.conf.in`, pinned package hashes (`SHA256SUMS`) and URLs (`debs.urls`) |
-| `dnsmasq/` | `build-static.sh`, `patches/`, `tests/` (equivalence test) |
-| `upstream/` | the `lookup_domain()` fix as a `git format-patch` against dnsmasq 2.93, for submission |
-| `bench/` | the measurement scripts ([bench/README.md](bench/README.md)) |
-| `tests/` | `test-updater.sh`, the updater's test suite (synthetic lists served locally) |
-| `dist/` | the built binary (release asset, not in git) and its checksum |
-| `docs/` | findings, methodology, architecture, deployment, operations, blocklists, building, the draft post for dnsmasq-discuss |
-
-## Documentation
-
-1. [docs/findings.md](docs/findings.md): what was measured and found, with the evidence.
-2. [docs/methodology.md](docs/methodology.md): how, and where the evidence is weak.
-3. [docs/architecture.md](docs/architecture.md): the design, the alternatives that were considered.
-4. [docs/deployment.md](docs/deployment.md): install, wiring, soak, rollback.
-5. [docs/operations.md](docs/operations.md): daily use, failure modes, things that need attention (root key
-   rollover, firmware upgrades, clock at boot).
-6. [docs/blocklists.md](docs/blocklists.md): the shipped lists, formats, open choices, a replay recipe.
-7. [docs/building.md](docs/building.md): rebuilding the binary bit for bit.
-8. [docs/dnsmasq-lookup-scan.md](docs/dnsmasq-lookup-scan.md) and [docs/dnsmasq-discuss-post.md](docs/dnsmasq-discuss-post.md):
-   the upstream material (a draft, not sent).
-
-## Scope and limits
-
-- **Tested on one ER-6P** (Cavium Octeon III, big-endian MIPS). The ER-X family and other little-endian
-  models cannot run the binary; other Octeon models (ER-4, ER-8, ER-Pro) are untested.
-- **LAN-only threat model.** Security patching of Unbound 1.6.0 (a Debian stretch package) is not tracked; the root
-  trust anchor is pinned and needs a manual step at a root key rollover. Do not expose the router's resolver to
-  the Internet: the stack itself listens on loopback only, and the EdgeOS dnsmasq listens where
-  `service dns forwarding listen-on` says; the WAN firewall rules are yours.
-- Clients with their own DNS settings (DNS over HTTPS, private DNS on phones) bypass all of this.
-- Blocking is by NXDOMAIN, at domain granularity (a blocked name blocks its subdomains).
-- Not tested: the installer on a router other than the author's; the systemd units under a real PID 1 beyond
-  `systemd-analyze verify`; the CI workflow; MIPS execution of Unbound in the sandbox.
 
 ## Licence
 
-No licence has been chosen yet; the owner decides before the first public release. The dnsmasq patches are
-derived from dnsmasq and are therefore under dnsmasq's licence (GPL version 2 or version 3). The scripts,
-templates and documentation are original to this repository.
+The repository's own work is in the public domain ([LICENSE](LICENSE), the Unlicense). Two exceptions follow
+from other people's licences: the dnsmasq binary and its source archive (release assets) are GPL version 2 or
+3, like dnsmasq, and so are the archived patches in `upstream/dnsmasq/archive/`; the static binary contains glibc
+(LGPL 2.1 or later). See [docs/guide/building.md](docs/guide/building.md#licences).
 
 ## Acknowledgements
 
-dnsmasq (Simon Kelley), Unbound (NLnet Labs), the maintainers of the blocklists, and Leonid Evdokimov's work
-and messages on dnsmasq-discuss on the same scaling problem, which this repository links to and does not
-duplicate.
+dnsmasq (Simon Kelley, and sppmasterspp for 9e457b1), Unbound (NLnet Labs), Debian's archive of old
+releases, and the maintainers of the blocklists.
