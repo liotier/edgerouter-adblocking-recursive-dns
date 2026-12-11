@@ -62,7 +62,9 @@ upstream had fixed twelve days earlier. Prefer configuration to patches. Policy 
 - Only `/config` survives a firmware upgrade; `/config/scripts/post-config.d/` runs at boot.
 - Octeon offload is `system offload ipv4|ipv6 forwarding`; `hwnat` is MediaTek-only and rejected.
 - At boot, `/etc/ubnt/ubnt-rcS/ubnt-rcS.sh` sets the clock from `/etc/ubnt/last_time`, or to 2015-01-01 if that
-  file is missing (read 2026-12-11); what updates `last_time` is not yet known. DNSSEC validation depends on NTP.
+  file is missing (read 2026-12-11). `last_time` is probably rewritten daily by `/etc/cron.daily/ubnt-time`
+  (inferred), so an ordinary reboot starts up to a day behind, a firmware upgrade or reset in 2015. DNSSEC
+  validation depends on NTP (Unbound tolerates up to 24 h of skew for long-lived signatures).
 - The EdgeOS dnsmasq is 2.85: `strict-order` falls through only on client retry, and on SERVFAIL only for
   clients without EDNS.
 

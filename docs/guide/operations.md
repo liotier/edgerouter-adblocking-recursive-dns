@@ -113,8 +113,19 @@ lines at the bottom of `sources.conf`. Details and sizes: [blocklists.md](blockl
 `/etc/ubnt/ubnt-rcS/ubnt-rcS.sh` sets the clock from `/etc/ubnt/last_time`, or to 2015-01-01 00:00 if that file
 does not exist (read on the ER-6P, EdgeOS 3.0.1, on 2026-12-11). `/etc` is replaced by a firmware upgrade, so
 the first boot after an upgrade starts in 2015 (inferred), as the login banner seen after a reset of an ER-X
-suggests ("Last login: Thu Jan 1 00:18:33 2015"). Whether an ordinary reboot starts from a recent time
-depends on what keeps `last_time` up to date, which is **not yet known**. Until NTP has answered, Unbound sees every signature as not yet valid and fails
+suggests ("Last login: Thu Jan 1 00:18:33 2015"). On the ER-6P on 2026-12-11 at 18:45 CET, `last_time`
+held "2026-12-11 06:25", with the same modification time; three files name it: `/etc/cron.daily/ubnt-time`,
+`/etc/ubnt/ubnt-init/ubnt-init.sh` and the boot script. So the file is probably rewritten daily, at 06:25 when
+Debian's cron runs its daily jobs (inferred; what `ubnt-init.sh` does with it is not yet read), and an
+ordinary reboot starts up to about a day behind, more if the router was off.
+
+A clock that is behind is not fatal: Unbound accepts a signature whose inception lies in the future by up to
+a tenth of its validity period, clamped between 1 h and 24 h by default (`val-sig-skew-min`/`-max`;
+`validator/val_sigcrypt.c` lines 1231 to 1248 of the
+[1.6.0 tarball](https://nlnetlabs.nl/downloads/unbound/unbound-1.6.0.tar.gz), SHA-256 `6b7db874...`, as published). Validity periods measured on 2026-12-11: the root 13 days, `nl` and
+`nlnetlabs.nl` 28 days (24 h tolerated), `cloudflare.com` 2 days (5 h tolerated, but its inception was
+backdated by a day). So after an ordinary reboot validation should mostly work before NTP answers
+(inferred); after a firmware upgrade or a reset, at 2015, nothing validates. Until NTP has answered, Unbound sees every signature as not yet valid and fails
 everything signed, **including the proof that an unsigned zone is unsigned**: in practice it resolves
 nothing. Whether NTP itself can resolve its server names then depends on the router's own resolver path,
 `/etc/resolv.conf`:
