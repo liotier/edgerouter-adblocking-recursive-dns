@@ -39,3 +39,12 @@ build had just rewritten (it could not fail; the binary had in fact been reprodu
 artifact showed), and the source archive's file modes depended on the build user's umask (GitHub's runner
 produced a different archive). Modes are now normalized, the archive has a tracked checksum, CI runs
 `make reproduce`, and a full dry run of the release script passed in the sandbox.
+
+**Then: the router acceptance test.** The owner published v0.1.0 as a pre-release; the session downloaded the
+four assets and found them identical to the committed checksums. Phase A of the runbook became one script,
+`tests/router-acceptance.sh`, which verifies the release against the commit it was built from (GitHub writes
+the commit into the archive's header), installs, and checks; it also benchmarks the stock EdgeOS dnsmasq on
+the same list, so that both columns of the tested-by draft come from one run. Tested in the sandbox: the
+download and verification against the real release, and every later phase against a fake install (no
+systemd there, so those checks fail as expected; the point was that no phase stops on a shell error). Not
+yet run on the router.

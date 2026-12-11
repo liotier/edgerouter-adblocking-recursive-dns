@@ -44,6 +44,10 @@ rebuilds, commits the new checksums with an explanation, and the release is atte
 ## 3. Afterwards
 
 - A session can read the release and download its assets to check them (reading is allowed).
-- Promote a pre-release once the router checks pass:
+- Test it on the router: [`tests/router-acceptance.sh`](../tests/router-acceptance.sh) (phase A of the
+  runbook, automated: [guide/deployment.md](guide/deployment.md)). For a release other than v0.1.0, set
+  `TAG` and `KIT_COMMIT` (the commit the release was built from).
+- Promote a pre-release once the router checks pass (the script reports `ACCEPTED`, and again with
+  `--check-only` after one unattended refresh):
   `gh release edit v0.1.0 --repo liotier/edgerouter-adblocking-recursive-dns --prerelease=false`.
 - The release's links point at the tag, so they keep working after the branch is tidied into `main`.

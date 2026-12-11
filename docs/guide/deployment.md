@@ -36,6 +36,25 @@ processes only** (check each command line first; never kill the EdgeOS dnsmasq, 
 
 ## Phase A: install (no effect on the LAN)
 
+**As one script.** [`tests/router-acceptance.sh`](../../tests/router-acceptance.sh) does steps 1 to 6 below
+for a published release and checks each: it downloads the repository archive at the release's commit and the
+release files, verifies them against the checksums committed at that commit, runs `install.sh` (importing the
+pilot's directories when present), runs the updater once, checks that both daemons run as `nobody`, runs the
+self-test, checks that the EdgeOS dnsmasq kept its process and its configuration, benchmarks the release
+binary **and the EdgeOS dnsmasq on the same list**, and writes a report to
+`/config/user-data/localdns-kit/acceptance-<date>.txt`. About 25 minutes; run it under `nohup` so that a
+dropped SSH session does not stop it half-way:
+
+```sh
+# nohup bash router-acceptance.sh > /config/user-data/localdns-kit/acceptance.out 2>&1 &
+# tail -f /config/user-data/localdns-kit/acceptance.out
+```
+
+It stops before changing anything if the clock is wrong, if ports 5301, 5335 or 5399 are held by something
+else (a pilot), or if the router's dnsmasq already forwards to the stack. `--fetch-only` downloads and
+verifies without installing; `--check-only` re-runs the checks later (after the first unattended 04:xx
+refresh, for example); `--help` lists the rest. The steps below are the same work by hand.
+
 1. Get the kit onto the router. From a workstation with a clone of the repository, after putting the
    blocker binary into `localdns/dist/` (from the GitHub release [v0.1.0](https://github.com/liotier/edgerouter-adblocking-recursive-dns/releases/tag/v0.1.0), or `make binary`:
    [building.md](building.md)):

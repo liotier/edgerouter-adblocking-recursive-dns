@@ -8,6 +8,8 @@ repository session. Dates are when the item was written.
 1. **Router: benchmark the upstream binary** (runbook step A5). Expected about 200 µs per unlisted query at
    every list size. Completes [upstream/dnsmasq/tested-by-reply-draft.md](../upstream/dnsmasq/tested-by-reply-draft.md). (2026-12-11)
 2. **Router: daemons as `nobody`** (runbook step A6): first run of the unprivileged units. (2026-12-11)
+   Items 1 and 2 are both checked by `tests/router-acceptance.sh`, which also benchmarks the EdgeOS 2.85 on the
+   same list (the comparison the tested-by draft needs). (2026-12-11)
 3. **Router: clock and bootstrap path.** `date` right after a reboot and `cat /etc/resolv.conf`: decides
    whether the public fallback can ever be switched off ([operations.md](guide/operations.md), "Clock at boot"). (2026-12-11)
 4. **Router: runbook step B0** (how EdgeOS writes the `options` lines). (2026-12-10)
