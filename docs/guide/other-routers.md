@@ -34,7 +34,7 @@ Most of this project exists to work around an old, frozen firmware. On a maintai
 
 - **Unbound** from the distribution, as a recursive validating resolver on a loopback port, with automatic
   trust-anchor tracking (`auto-trust-anchor-file`). Run it as its own user (packages do that).
-- **dnsmasq with commit 9e457b1** (upstream master since 2026-11-30, or the first release after 2.93). With
+- **dnsmasq with commit 9e457b1** (upstream master since 2026-11-29, or the first release after 2.93). With
   older versions, keep large `local=` lists under about 400,000 names or accept the per-query cost.
 - **One dnsmasq or two.** If dnsmasq also serves DHCP on your router, put the blocklist in a **second**
   instance (as here): a list refresh then restarts only the blocker, and a malformed list cannot stop DHCP.

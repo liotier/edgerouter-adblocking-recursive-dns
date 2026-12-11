@@ -3,7 +3,7 @@
 **The link.** The owner pointed at a dnsmasq-discuss message from October (a `--blocklist` option using hashes
 and a Bloom filter). Reading the quarter's thread index found more: on 2026-11-28 another contributor had
 reported the very same scan, on an ARMv8 router with 413,000 names, with a binary-search fix verified on half a
-million differential cases, and Simon Kelley had applied it on 2026-11-30 (commit 9e457b1). Our finding was
+million differential cases, and Simon Kelley had committed it on 2026-11-29 (9e457b1, announced on the list the next day). Our finding was
 twelve days late. The draft post was not sent.
 
 **What followed from it.**

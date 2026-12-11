@@ -32,7 +32,7 @@ Evidence: [docs/findings/findings.md](../../docs/findings/findings.md), sections
 **What we had missed.** The same scan had been reported and fixed **twelve days earlier**:
 [2026q4/018649](https://lists.thekelleys.org.uk/pipermail/dnsmasq-discuss/2026q4/018649.html) (sppmasterspp,
 2026-11-28, ARMv8 router, 413k entries, binary search for the next shorter length bucket, verified on
-503,402 differential cases), applied by Simon Kelley on 2026-11-30
+503,402 differential cases), committed by Simon Kelley on 2026-11-29 and announced on 2026-11-30
 ([018657](https://lists.thekelleys.org.uk/pipermail/dnsmasq-discuss/2026q4/018657.html): "Patch applied, it
 works nicely for me, and is a very sensible thing to do"). Commit 9e457b1, with an OpenWrt context:
 [openwrt/openwrt#27007](https://github.com/openwrt/openwrt/issues/27007). We had checked the 2.92 and 2.93

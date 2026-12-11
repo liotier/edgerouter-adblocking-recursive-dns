@@ -80,7 +80,7 @@ Community blocklists add up to a million names and more. What that costs depends
 | Program, 1.2 million names | Memory | Cost per query |
 |---|---|---|
 | dnsmasq before commit 9e457b1 (any release up to 2.93) | about 50 bytes per name (32-bit MIPS) | grows with the list: 6.7 ms on a 1 GHz MIPS core |
-| dnsmasq with 9e457b1 (master since 2026-11-30, 2.94 and later) | about 50 bytes per name | flat: about 0.2 ms on the same core (measured with our equivalent patch; the upstream build's router run is pending) |
+| dnsmasq with 9e457b1 (master since 2026-11-29, 2.94 and later) | about 50 bytes per name | flat: about 0.2 ms on the same core (measured with our equivalent patch; the upstream build's router run is pending) |
 | Unbound with one `local-zone` per name | about 440 bytes per name (699 MB for 1.6 million, sandbox, x86-64, Unbound 1.19) | not measured here |
 | proposed dnsmasq `--blocklist` (not merged) | about 8 bytes per name | 0.5 to 1.2 µs of lookup on a Cortex-A53 (author's figures, 231,175 names) |
 

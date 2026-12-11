@@ -4,7 +4,7 @@
 
 **Context.** Stock dnsmasq up to 2.93 costs 6.7 ms per unlisted query with 1.2 million names on the ER-6P
 (a linear scan in `lookup_domain()`). This project wrote a fix on 2026-12-10, then found on 2026-12-11 that
-upstream had applied an equivalent fix (9e457b1) on 2026-11-30. Upstream master also carries post-2.93
+upstream had applied an equivalent fix (9e457b1) on 2026-11-29. Upstream master also carries post-2.93
 security fixes.
 
 **Decision.** Build unmodified upstream at a pinned commit (`build/dnsmasq/UPSTREAM`), verified against

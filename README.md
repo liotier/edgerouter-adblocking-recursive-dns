@@ -32,7 +32,7 @@ the binary under qemu); the router benchmark of the current binary and the wirin
 
 - A million-name `local=` list in dnsmasq up to 2.93 costs **6.7 ms of CPU per query** for unlisted names on
   the ER-6P's 1 GHz core, because of a linear scan in `lookup_domain()`. This project found and patched it
-  on 2026-12-10, then discovered that **upstream had already fixed it** (commit 9e457b1, applied 2026-11-30).
+  on 2026-12-10, then discovered that **upstream had already fixed it** (commit 9e457b1, committed 2026-11-29).
   The blocker is now unmodified upstream dnsmasq built from a signed commit: identical replies and identical
   CPU to our patch on x86; router confirmation pending. [findings](docs/findings/findings.md), [upstream](upstream/dnsmasq/README.md)
 - A static glibc binary cannot resolve user names on EdgeOS (`nsswitch.conf`: `compat`): run it with

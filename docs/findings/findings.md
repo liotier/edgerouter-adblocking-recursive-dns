@@ -236,8 +236,8 @@ group to 65534 (superseded: section 7). Lesson: test a static binary against the
 
 **What happened.** On 2026-11-28 a contributor reported the same scan on dnsmasq-discuss (ARMv8 router,
 413,368 `local=` entries, CPU spikes of seconds; [2026q4/018649](https://lists.thekelleys.org.uk/pipermail/dnsmasq-discuss/2026q4/018649.html))
-with a patch replacing the walk by a binary search for the next shorter length; Simon Kelley applied it on
-2026-11-30 ([018657](https://lists.thekelleys.org.uk/pipermail/dnsmasq-discuss/2026q4/018657.html)), as commit
+with a patch replacing the walk by a binary search for the next shorter length; Simon Kelley committed it on
+2026-11-29 and announced it on 2026-11-30 ([018657](https://lists.thekelleys.org.uk/pipermail/dnsmasq-discuss/2026q4/018657.html)), as commit
 `9e457b1`. Our finding (2026-12-10) was independent and later. We had compared the loop with the 2.92 and
 2.93 **release tarballs** only; the fix was in master, unreleased.
 
