@@ -136,8 +136,9 @@ Counters added to `lookup_domain()` (the instrumentation patch, archived in `ups
 The binary search itself costs 26 to 83 comparisons; the scan costs thousands to hundreds of thousands of
 entry reads. Per entry the scan costs about 3 ns in the sandbox and an implied 150 ns on the router
 (6.5 ms of user time over the 44,068 entries of the probe name): the entries are separate heap objects
-reached through a pointer array, so the walk is bound by memory latency, which an in-order 1 GHz core
-hides much less well than an x86 core.
+reached through a pointer array, so the walk is bound by memory latency (inferred), which the router's 1 GHz
+Octeon III core hides much less well than an x86 core. *Corrected 2026-12-11:* this sentence called the core
+"in-order"; that was never verified ([Marvell's product brief](https://www.marvell.com/content/dam/marvell/en/public-collateral/embedded-processors/marvell-infrastructure-processors-octeon-iii-cn70xx-71xx-ap-product-brief-2019.pdf) does not say; [press coverage](https://www.electronicdesign.com/digital-ics/48-core-mips64-chip-accelerates-enterprise-networks) of the larger Octeon III parts speaks of out-of-order execution).
 
 The loop is unchanged in dnsmasq 2.92 and 2.93 (checked in the release tarballs; 2.93 is the current
 release). The 2.86 announcement states that lookup time for `local=` lists grows with the logarithm of the

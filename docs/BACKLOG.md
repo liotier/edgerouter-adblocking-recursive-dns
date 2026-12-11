@@ -62,9 +62,14 @@ repository session. Dates are when the item was written.
 18. **A `.deb` of the kit, published with the releases** (owner's preference, 2026-12-11; not a request to
     Debian, whose archive has had no big-endian MIPS since buster). Measured on the router (2026-12-11): dpkg
     1.18.25; `/config/data/firstboot` does not exist by default; `/etc/ubnt/ubnt-rcS/ubnt-rcS.sh` is the only
-    file under `/etc`, `/opt/vyatta`, `/usr/sbin` and `/sbin` that names `install-packages`. Open questions
-    before deciding: when and how that script installs them (every boot or after an upgrade only, before or
-    after the configuration loads); which mechanism then owns persistence (dpkg and firstboot for
+    file under `/etc`, `/opt/vyatta`, `/usr/sbin` and `/sbin` that names `install-packages`. Its excerpt
+    (pasted by the owner): it names a marker `/etc/ubnt/firstboot`, installs the directory's packages with
+    `DEBIAN_FRONTEND=noninteractive dpkg --force-confold --force-confdef -i` (so a changed configuration file
+    is kept without a prompt), then runs `run-parts` on `/config/scripts/firstboot.d`, both in the same block;
+    its redirection `2>&1 >> /var/log/ubnt-firstboot-pkg-install.log` sends dpkg's errors to the console,
+    not to the log. The same function mounts the configuration tree, so it runs before the configuration
+    loads (inferred). Open questions before deciding: the block's condition (only when the marker exists,
+    that is after a firmware upgrade? lines 32 to 96 not yet seen); which mechanism then owns persistence (dpkg and firstboot for
     the code, `/config` for state only, replacing the `post-config.d` link hook); Unbound's stretch libraries
     stay private (installing `libssl1.1` and the others system-wide could replace EdgeOS's own); build with
     `dpkg-deb -Zxz`, because stretch's dpkg 1.18 cannot read the zstd that Ubuntu's `dpkg-deb` writes by

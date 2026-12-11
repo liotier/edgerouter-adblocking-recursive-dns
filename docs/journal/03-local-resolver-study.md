@@ -41,7 +41,7 @@ and was exactly as slow as the stock one. So the cost was not a version problem.
 
 **The scan.** Counters in `lookup_domain()` showed where the time went: after a failed binary search at one
 suffix length, a loop walks every following entry of the same length to find the next shorter one, tens of
-thousands of entries per query on a real list; on an in-order 1 GHz core that is about 150 ns per entry. A
+thousands of entries per query on a real list; on the router's 1 GHz core that is about 150 ns per entry ("in-order" removed on 2026-12-11: unverified, [findings section 2](../findings/findings.md)). A
 precomputed "next index with a different length" table removed it: 0.2 ms per query at every list size, 33
 times lower, identical replies on 25,000 test queries. The loop was "unchanged in 2.92 and 2.93, the current
 release", which the assistant checked in the release tarballs.

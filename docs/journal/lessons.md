@@ -20,8 +20,8 @@ many of them by asking the obvious question.
   aborted on the router (`compat`). Reproduce the target's relevant configuration (here, with `qemu-user -L`
   and a fake `etc/`) before calling a test passed.
 - **Do not scale benchmarks across architectures.** A 3.4 times CPU ratio applied to an x86 figure predicted
-  0.6 ms on the router; the router measured 6.7 ms. Memory latency on an in-order core does not scale like
-  clock speed.
+  0.6 ms on the router; the router measured 6.7 ms. Memory latency on the router's core does not scale like
+  clock speed (inferred; an earlier version called the core "in-order", which is unverified).
 - **A check that compares an output with a checksum the same run just wrote proves nothing.** The first CI
   "reproducibility" step did exactly that, and was green for a reason unrelated to reproducibility. Compare with
   a value fixed beforehand (a committed file), and make sure the check can fail.
