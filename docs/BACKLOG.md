@@ -7,7 +7,8 @@ repository session. Dates are when the item was written.
 
 1. ~~**Router: benchmark the upstream binary**~~ Done 2026-12-11: 160 to 230 µs per unlisted query at every
    size, 2.85 at 6,690 µs on the same list ([findings section 8](findings/findings.md)). The
-   [tested-by draft](../upstream/dnsmasq/tested-by-reply-draft.md) is complete; sending it is the owner's call.
+   numbers were reported on dnsmasq-discuss on 2026-12-11 ([2026q4/018676](https://lists.thekelleys.org.uk/pipermail/dnsmasq-discuss/2026q4/018676.html); text in
+   [tested-by-reply.md](../upstream/dnsmasq/tested-by-reply.md)).
 2. ~~**Router: daemons as `nobody`**~~ Done 2026-12-11 (second acceptance run; the first stopped at an Unbound
    configuration defect, [journal 05](journal/05-first-router-install.md)). The self-test passed in the third
    run (DNSSEC validation included). Still to run: `--check-only --no-bench` after the first unattended

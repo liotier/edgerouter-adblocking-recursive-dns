@@ -85,6 +85,10 @@ Four traps in writing it, all in the test, not the product:
   is not wired to the LAN yet.
 - Memory in service: Unbound 11,976 kB resident, the blocker's peak 58,588 kB.
 
+**Reported upstream** the same evening: the owner sent the router figures to dnsmasq-discuss as a reply in
+the thread of 9e457b1 ([2026q4/018676](https://lists.thekelleys.org.uk/pipermail/dnsmasq-discuss/2026q4/018676.html);
+text and the story of its lost line breaks in [upstream/dnsmasq/tested-by-reply.md](../../upstream/dnsmasq/tested-by-reply.md)).
+
 **Not yet known.** The first unattended refresh (04:30 on 2026-12-12), judged by `--check-only --no-bench`
 afterwards. Then v0.1.1: the same binary with the corrected kit, notes prepared in
 [docs/releases/v0.1.1.md](../releases/v0.1.1.md).

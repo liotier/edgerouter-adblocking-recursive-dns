@@ -118,7 +118,7 @@ steps below are the same work by hand.
    Expected: `cpu_us/q` about 200 in every row (measured on 2026-12-11: 160 to 230 from 1,000 to 1,174,320
    entries; the stock 2.85 reached 6,690 on the same list). A row
    far above that means the upstream fix does not behave on this CPU as predicted: stop and keep the stack
-   unwired. The numbers also complete [upstream/dnsmasq/tested-by-reply-draft.md](../../upstream/dnsmasq/tested-by-reply-draft.md).
+   unwired. Our numbers were reported upstream on 2026-12-11 ([2026q4/018676](https://lists.thekelleys.org.uk/pipermail/dnsmasq-discuss/2026q4/018676.html)).
    Then `rm /tmp/domains.txt`.
 
 6. Check that both daemons run unprivileged (new since the pilot, which ran them as root):

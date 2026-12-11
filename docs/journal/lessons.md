@@ -53,6 +53,10 @@ many of them by asking the obvious question.
 - **Know the semantics before promising a fallback.** "First server, then the next" in dnsmasq 2.85 means: the
   next one when the client retries, or on SERVFAIL for clients without EDNS. A DNS fallback that was never
   tested by stopping the first server is not a fallback.
+- **An adjective can be an unsourced claim.** "In-order" (of the Octeon III core) was written once as part of an
+  explanation, then copied into findings, the journal, the lessons, the upstream ledger and a mail draft, and
+  never checked; Marvell's product brief does not say, press coverage suggests otherwise. Habit: a
+  hardware property in an explanation needs a source or the word "inferred", like any figure.
 - **The MTU and the MSS clamp must agree.** A WAN MTU of 1480 with an MSS clamp of 1452 (packets of
   1492) breaks forwarded TCP on full-size segments while everything small works.
 
@@ -76,3 +80,9 @@ many of them by asking the obvious question.
   gave misleading DNS results for an hour. Check `/etc/resolv.conf` of the test client first.
 - **Ask for the output, not the summary.** Several conclusions were drawn from `grep`-filtered output that had
   removed the line that mattered.
+- **A plain-text draft needs sending instructions.** The Tested-by mail was drafted as plain text and said
+  "Plain text, no attachment", but nothing about how to get it there. Copied from GitHub's rendered page into
+  Thunderbird, it lost its line breaks and table in the conversion to plain text, twice, in front of the whole
+  list ([upstream/dnsmasq/tested-by-reply.md](../../upstream/dnsmasq/tested-by-reply.md)). Habit: with any
+  text the owner will paste, say where to copy it from (the Raw view) and how to compose (plain text from the
+  start).

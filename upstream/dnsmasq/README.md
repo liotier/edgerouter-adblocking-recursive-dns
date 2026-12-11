@@ -79,10 +79,11 @@ index. Relevance here: memory (60 MB to about 10 MB for our list), load time, an
 current blocker does not catch and Pi-hole did ([docs/BACKLOG.md](../../docs/BACKLOG.md)). Test it on the router
 if it is merged.
 
-## 4. Optional: report our numbers
+## 4. Our numbers, reported
 
-Simon has applied 9e457b1; nothing is needed from us. A short "Tested-by" with big-endian MIPS figures
-(an in-order 1 GHz core, three times the list size of the original report) would add data for router users,
-OpenWrt's in particular. The draft, completed with the router measurement of 2026-12-11 (160 to 230 µs per
-query for master at every size, 6,690 µs for 2.85 at 1,174,320 entries):
-[tested-by-reply-draft.md](tested-by-reply-draft.md). Sending it, or not, is the owner's decision.
+Simon has applied 9e457b1; nothing was needed from us. A short "Tested-by" with big-endian MIPS figures (a
+1 GHz Octeon III core, three times the list size of the original report) adds data for router users,
+OpenWrt's in particular. **Sent by the owner on 2026-12-11:** [2026q4/018676](https://lists.thekelleys.org.uk/pipermail/dnsmasq-discuss/2026q4/018676.html) (160 to 230 µs per query
+for master at every size, 6,690 µs for 2.85 at 1,174,320 entries; no measurable cost of the binary search
+against our table on the router). The text as sent, and why the archive shows it without line breaks:
+[tested-by-reply.md](tested-by-reply.md).
