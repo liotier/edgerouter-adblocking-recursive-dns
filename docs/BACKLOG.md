@@ -15,7 +15,9 @@ repository session. Dates are when the item was written.
    refresh (04:30 on 2026-12-12). If it passes: release **v0.1.1** (same binary, corrected kit) and promote
    it; v0.1.0's kit is defective and is not to be promoted. (2026-12-11)
 3. **Router: clock and bootstrap path.** `date` right after a reboot and `cat /etc/resolv.conf`: decides
-   whether the public fallback can ever be switched off ([operations.md](guide/operations.md), "Clock at boot"). (2026-12-11)
+   whether the public fallback can ever be switched off ([operations.md](guide/operations.md), "Clock at boot").
+   Known since 2026-12-11: the boot script sets the clock from `/etc/ubnt/last_time` (2015-01-01 if missing);
+   still to find: what writes that file, and when. (2026-12-11)
 4. **Router: runbook step B0** (how EdgeOS writes the `options` lines). (2026-12-10)
 
 ## Site configuration (République-ER6P-configuration)
@@ -69,8 +71,12 @@ repository session. Dates are when the item was written.
     is kept without a prompt), then runs `run-parts` on `/config/scripts/firstboot.d`, both in the same block;
     its redirection `2>&1 >> /var/log/ubnt-firstboot-pkg-install.log` sends dpkg's errors to the console,
     not to the log. The same function mounts the configuration tree, so it runs before the configuration
-    loads (inferred). Open questions before deciding: the block's condition (only when the marker exists,
-    that is after a firmware upgrade? lines 32 to 96 not yet seen); which mechanism then owns persistence (dpkg and firstboot for
+    loads (inferred). The block runs only when the marker does not exist, and creates it **before** installing,
+    so a failed install is not retried at the next boot. On this router the marker exists, dated Dec 31 2014:
+    consistent with its being written while the clock held its 2015 default, not proof. A firmware upgrade
+    replaces `/etc`, so the block runs once per installed image (inferred). It runs with the clock at
+    `/etc/ubnt/last_time` or 2015-01-01 (same script) and, being early in boot, probably before the network is
+    configured, so a maintainer script must need neither the network nor the right time. Open question: which mechanism owns persistence (dpkg and firstboot for
     the code, `/config` for state only, replacing the `post-config.d` link hook); Unbound's stretch libraries
     stay private (installing `libssl1.1` and the others system-wide could replace EdgeOS's own); build with
     `dpkg-deb -Zxz`, because stretch's dpkg 1.18 cannot read the zstd that Ubuntu's `dpkg-deb` writes by
