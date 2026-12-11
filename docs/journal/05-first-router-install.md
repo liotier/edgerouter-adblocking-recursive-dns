@@ -64,7 +64,9 @@ Four traps in writing it, all in the test, not the product:
 - The EdgeOS dnsmasq kept its process and its configuration (hash) from start to end.
 - **The FAIL:** the self-test ran none of its checks: "drill not found (DRILL=env LD_LIBRARY_PATH=
   /config/user-data/unbound-pilot/... drill)". Nothing in the kit writes that value: it is a pilot setting
-  left in root's shell (inferred: the owner was asked to find where). Two defects met there. The self-test
+  left in root's shell: exported by hand earlier in the same login session, since no startup file sets it
+  (`grep` over `/root`, `/home`, `/etc/profile*`, `/etc/bash.bashrc`, `/etc/environment` and the pilot's
+  directory, 2026-12-11). Two defects met there. The self-test
   checked a command line as if it were a file name (`command -v "$DRILL"`), although it then uses `$DRILL` as a
   command line; and the acceptance script let the operator's environment reach the scripts it tests. The
   updater had not been affected: systemd starts services with an empty environment. Fixed: the self-test checks
