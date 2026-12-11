@@ -14,7 +14,8 @@ The binary is **upstream dnsmasq, unmodified**, built from a signed upstream com
 | `dnsmasq-<version>-mips-static.sha256` | yes | its SHA-256, in `sha256sum -c` format |
 | `dnsmasq-<version>-source.tar.gz` | no (release asset) | the exact tree compiled: dnsmasq is GPL, so whoever distributes the binary also distributes this |
 
-Current: `dnsmasq-2.93-62-g8c43e4d-mips-static`. The build is reproducible: the same toolchain gives the same
+Current: `dnsmasq-2.93-62-g8c43e4d-mips-static`, published with its source archive as pre-release
+[v0.1.0](https://github.com/liotier/edgerouter-adblocking-recursive-dns/releases/tag/v0.1.0). The build is reproducible: the same toolchain gives the same
 SHA-256 ([docs/guide/building.md](../../docs/guide/building.md)).
 
 The earlier binary, `dnsmasq-blocker-2.91r3-mips-static` (dnsmasq 2.91 with two local patches, measured on

@@ -15,8 +15,9 @@ repository session. Dates are when the item was written.
 ## Site configuration (République-ER6P-configuration)
 
 5. **Apply [proposed-changes.md](../République-ER6P-configuration/proposed-changes.md) 1 to 4**: IPv4
-   `WAN_IN`, `WANv6_IN` and DHCPv6 on `eth2`, an SSH key, no legacy GUI ciphers. Item 2 matters most: as
-   configured, plugging the ONT into `eth2` exposes every LAN host over IPv6. (2026-12-11)
+   `WAN_IN`, `WANv6_IN` and DHCPv6 on `eth2`, an SSH key, no legacy GUI ciphers. Item 2 before any cable
+   goes into `eth2`: that port has no forward filter at all (whether the ISP would route the LAN's prefix to
+   it is inferred, not tested). (2026-12-11)
 6. **Run `tools/pull-config.sh` once** and commit the result: checks the script and records the running
    configuration as the router reports it. (2026-12-11)
 

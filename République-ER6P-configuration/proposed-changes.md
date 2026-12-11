@@ -28,12 +28,21 @@ set interfaces ethernet eth2 firewall in name WAN_IN
 
 Test: browse, a speed test, a video call, a game lobby (UDP); `show firewall name WAN_IN statistics`.
 
-## 2. `eth2` (direct-to-ONT) must not open the LAN to IPv6
+## 2. Give `eth2` (direct-to-ONT) the same filters as `eth1`
 
-**Why.** `eth2` is the planned fallback when the box fails. As configured, if the ONT is ever plugged into
-it, prefix delegation puts global addresses on the LAN and **no forward filter applies**: `WANv6_IN` is
-attached to `eth1` only. Also, DHCPv6 replies (UDP 547 to 546) are not "established" for conntrack
-(the request went to a multicast address), so `WANv6_LOCAL` drops them and prefix delegation would fail.
+**Why.** EdgeOS filters per interface and per direction, and an interface with no `in` rule set forwards
+everything. `eth2` has `local` rule sets (traffic to the router) but no `in` rule set, neither IPv4 (item 1)
+nor IPv6: the firewall exists, it is just not attached there. Whether that would actually expose the LAN
+depends on what the ISP routes to `eth2` once the ONT is plugged into it (inferred, untested):
+
+- As configured, the DHCPv6 replies (UDP 547 to 546) are probably dropped by `WANv6_LOCAL`: conntrack does
+  not tie them to the request, which went to a multicast address. Prefix delegation would then fail and no
+  new prefix would reach the LAN.
+- But `eth2` clones the box's MAC address (hence its link-local address) and DUID. If the ISP keeps routing
+  the box's /56 to that identity, the LAN's existing `eb02` addresses become reachable through `eth2`, with
+  nothing in the way.
+- The direct-to-ONT experiment needs DHCPv6 to work. The rule that makes it work (rule 40 below) must never be
+  applied without the `in` filter.
 
 ```
 set interfaces ethernet eth2 firewall in ipv6-name WANv6_IN
@@ -45,6 +54,10 @@ set firewall ipv6-name WANv6_LOCAL rule 40 destination port 546
 ```
 
 No effect while `eth2` has no cable; harmless on `eth1`, which uses SLAAC only.
+
+**The structural fix** is a model where forgetting is not possible: EdgeOS's zone-based firewall
+(`zone-policy`) puts `eth1` and `eth2` in one WAN zone with one policy towards the LAN zone. It replaces the
+per-interface rule sets, so it is a larger change than the lines above; not tried here.
 
 ## 3. Never be locked out again: SSH key login
 

@@ -26,6 +26,7 @@ records), the upstream ledger (`upstream/`), and the owner's own router configur
 there is nothing to fork for.
 
 **Review findings on the owner's configuration,** none applied: no IPv4 forward filter on the WAN ports;
-the dormant direct-to-ONT port without the IPv6 forward filter (plugging the ONT into it would expose the LAN);
+the dormant direct-to-ONT port without any forward filter (whether plugging the ONT into it would expose
+the LAN depends on what the ISP routes to it: inferred, untested);
 DHCPv6 replies dropped by the router's own filter; the web interface's legacy ciphers; no SSH key (the ER-X was
 lost to a forgotten password); and a clock that starts in 2015, which a validating resolver cannot ignore.

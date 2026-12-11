@@ -43,7 +43,7 @@ the binary under qemu); the router benchmark of the current binary and the wirin
 ## Quick start (ER-6P, EdgeOS 3.0.1)
 
 Read [docs/guide/deployment.md](docs/guide/deployment.md) first: it is a three-phase runbook, reversible until
-`save`. In short: put the binary in `localdns/dist/` (release asset, or `make binary`), copy `localdns/` to the
+`save`. In short: put the binary in `localdns/dist/` (from release [v0.1.0](https://github.com/liotier/edgerouter-adblocking-recursive-dns/releases/tag/v0.1.0), or `make binary`), copy `localdns/` to the
 router, run `install/install.sh` (no effect on the LAN), check, benchmark, then point the router's dnsmasq at
 the stack with two `options` lines.
 

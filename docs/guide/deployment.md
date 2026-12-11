@@ -37,7 +37,8 @@ processes only** (check each command line first; never kill the EdgeOS dnsmasq, 
 ## Phase A: install (no effect on the LAN)
 
 1. Get the kit onto the router. From a workstation with a clone of the repository, after putting the
-   blocker binary into `localdns/dist/` (from the GitHub release, or `make binary`: [building.md](building.md)):
+   blocker binary into `localdns/dist/` (from the GitHub release [v0.1.0](https://github.com/liotier/edgerouter-adblocking-recursive-dns/releases/tag/v0.1.0), or `make binary`:
+   [building.md](building.md)):
 
    ```sh
    $ make check-binary
