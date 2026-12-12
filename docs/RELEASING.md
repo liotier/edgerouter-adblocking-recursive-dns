@@ -14,7 +14,7 @@ admin token). A session prepares; the owner publishes from a workstation with
    writes them), and CI green: its `make reproduce` step rebuilds on GitHub and fails if a checksum changes.
 2. The notes in `docs/releases/<tag>.md`: first line `# <title>`, then the status (pre-release or not, and
    why), the assets with their SHA-256, the upstream commit and its signing key, how to verify, licences.
-   [v0.1.0](releases/v0.1.0.md) is the model.
+   [v0.1.1](releases/v0.1.1.md) is the model.
 
 ## 2. Published from a workstation (by the owner)
 
@@ -23,9 +23,13 @@ Needs `git`, `gh` logged in to GitHub (`gh auth login`), and `docker` or `podman
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/liotier/edgerouter-adblocking-recursive-dns/claude/blissful-fermat-vocoqs/build/release.sh
 less release.sh
-DRY_RUN=1 bash release.sh v0.1.0
-bash release.sh v0.1.0
+DRY_RUN=1 bash release.sh <tag>
+bash release.sh <tag>            # a pre-release; FINAL=1 bash release.sh <tag> for a full release
 ```
+
+The build container prints "debconf: delaying package configuration, since apt-utils is not installed": the
+minimal Ubuntu image lacks `apt-utils`, so debconf asks its (unanswered) questions at configuration time
+instead of before unpacking. Harmless; the checksum comparison that follows is the proof.
 
 What it does:
 1. checks the prerequisites and that the release does not exist yet;
@@ -54,11 +58,14 @@ rebuilds, commits the new checksums with an explanation, and the release is atte
 ## 4. History
 
 - **v0.1.0** (pre-release, 2026-12-11): the binary is good, the kit is not. Its first router install stopped at
-  Unbound 1.6.0's configuration check ([journal 05](journal/05-first-router-install.md)). Not to be promoted.
-- **v0.1.1** (prepared, not published): same binary, corrected kit; notes in
-  [releases/v0.1.1.md](releases/v0.1.1.md). To be published as a full release (`FINAL=1`). The router checks
-  have passed: a full acceptance run with the self-test (2026-12-11) and a `--check-only` after the first
-  unattended refresh (2026-12-12, [journal 05](journal/05-first-router-install.md)). Then v0.1.0's notes get a first line pointing at v0.1.1, and the links to v0.1.0 in
-  `README.md`, `docs/guide/deployment.md` and `localdns/dist/README.md` move to v0.1.1 (same binary, so they
-  stay valid meanwhile).
+  Unbound 1.6.0's configuration check ([journal 05](journal/05-first-router-install.md)). Not to be promoted;
+  superseded by v0.1.1.
+- **v0.1.1** (full release, published by the owner on 2026-12-12 at 11:36 UTC, tag on `78ff0c0`): the same
+  binary, the corrected kit; notes in [releases/v0.1.1.md](releases/v0.1.1.md). The container build on the
+  owner's workstation reproduced both checksums, and the published assets were checked after upload (by
+  `release.sh`, and again from a session). Router checks before publication: a full acceptance run with the
+  self-test (2026-12-11) and a `--check-only` after the first unattended refresh (2026-12-12,
+  [journal 05](journal/05-first-router-install.md)); `localdns/` at the tag is identical to the kit the router
+  runs (`83aa402`). Links in `README.md`, `docs/guide/deployment.md` and `localdns/dist/README.md` now point
+  at v0.1.1, and `tests/router-acceptance.sh` defaults to it.
 - The release's links point at the tag, so they keep working after the branch is tidied into `main`.

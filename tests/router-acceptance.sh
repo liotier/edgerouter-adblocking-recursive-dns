@@ -23,7 +23,7 @@
 #     --debs DIR     directory holding the pinned Unbound .deb files (default: looked for under
 #                    /config/user-data/unbound-pilot; downloaded when absent)
 #     --front ADDR   the router's own resolver, queried read-only (default 192.168.1.1; --front "" skips)
-# Environment: TAG (default v0.1.0); KIT_COMMIT, the commit the kit is taken from. By default: for v0.1.0 the
+# Environment: TAG (default v0.1.1); KIT_COMMIT, the commit the kit is taken from. By default: for v0.1.0 the
 # commit it was built from (pinned below); for another tag, the tag itself (the commit is read from GitHub's
 # archive). A later commit tests the release's binary with a corrected kit, provided that commit still
 # records the same binary checksum (checked).
@@ -35,7 +35,7 @@ set -u
 export LC_ALL=C
 
 REPO=${REPO:-liotier/edgerouter-adblocking-recursive-dns}
-TAG=${TAG:-v0.1.0}
+TAG=${TAG:-v0.1.1}
 case "$TAG" in v0.1.0) kc=091d45d27e44a13645809534a166602c3ef6daf4 ;; *) kc= ;; esac
 KIT_COMMIT=${KIT_COMMIT:-$kc}
 RELEASE_DAY=20261211                      # a clock before this date is certainly wrong

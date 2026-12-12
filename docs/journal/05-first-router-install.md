@@ -106,5 +106,7 @@ text and the story of its lost line breaks in [upstream/dnsmasq/tested-by-reply.
   age, warns beyond 26 h, and in check mode names the kit the last full run recorded. The summary's
   benchmark table is the stored one of 2026-12-11, now labelled with its date.
 
-That completes the router checks for v0.1.1: the same binary with the corrected kit, notes in
-[docs/releases/v0.1.1.md](../releases/v0.1.1.md); the owner publishes it.
+That completed the router checks. **v0.1.1** was published the same day at 11:36 UTC as a full release (tag on
+`78ff0c0`; the workstation build reproduced both checksums), notes in
+[docs/releases/v0.1.1.md](../releases/v0.1.1.md). `localdns/` at the tag is identical to the kit the router
+already runs (`83aa402`), so nothing needs reinstalling.

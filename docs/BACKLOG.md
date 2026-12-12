@@ -12,7 +12,7 @@ repository session. Dates are when the item was written.
 2. ~~**Router: daemons as `nobody`**~~ Done 2026-12-11 (second acceptance run; the first stopped at an Unbound
    configuration defect, [journal 05](journal/05-first-router-install.md)). The self-test passed in the third
    run (DNSSEC validation included), and the first unattended refresh (2026-12-12 04:31, 215 s) passed the
-   `--check-only` run. Next: the owner publishes **v0.1.1** (same binary, corrected kit,
+   `--check-only` run. **v0.1.1** published on 2026-12-12 (same binary, corrected kit;
    [RELEASING.md](RELEASING.md) section 4); v0.1.0's kit is defective and is not to be promoted. (2026-12-12)
 3. ~~**Router: clock and bootstrap path**~~ Done 2026-12-11. The router's own resolver (`/etc/resolv.conf`) is
    the ISP box, `192.168.0.1`, learned through `eth1`'s DHCP option `name-server update`: NTP at boot and the

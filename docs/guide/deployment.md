@@ -46,6 +46,8 @@ binary **and the EdgeOS dnsmasq on the same list**, and writes a report to
 dropped SSH session does not stop it half-way:
 
 ```sh
+# mkdir -p /config/user-data/localdns-kit && cd /config/user-data/localdns-kit
+# curl -fsSLO https://raw.githubusercontent.com/liotier/edgerouter-adblocking-recursive-dns/v0.1.1/tests/router-acceptance.sh
 # nohup bash router-acceptance.sh > /config/user-data/localdns-kit/acceptance.out 2>&1 &
 # tail -f /config/user-data/localdns-kit/acceptance.out
 ```
@@ -58,7 +60,7 @@ the release's, with the release's binary (the commit must record the same binary
 steps below are the same work by hand.
 
 1. Get the kit onto the router. From a workstation with a clone of the repository, after putting the
-   blocker binary into `localdns/dist/` (from the GitHub release [v0.1.0](https://github.com/liotier/edgerouter-adblocking-recursive-dns/releases/tag/v0.1.0), or `make binary`:
+   blocker binary into `localdns/dist/` (from the GitHub release [v0.1.1](https://github.com/liotier/edgerouter-adblocking-recursive-dns/releases/tag/v0.1.1), or `make binary`:
    [building.md](building.md)):
 
    ```sh
