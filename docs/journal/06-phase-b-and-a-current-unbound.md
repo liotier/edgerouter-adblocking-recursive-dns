@@ -98,6 +98,18 @@ DNS4EU rejects the test name. Up to 8 of the 9 that failed everywhere were the t
 The guides and `router-acceptance.sh` no longer rely on `journalctl`. Which names Unbound failed on is not
 known (no query log); Unbound 1.26.3's `log-servfail` would say, at error level (backlog item 23).
 
+**dnscheck.tools from a LAN workstation (owner, 2026-12-12).** Resolvers seen by the site's servers: the
+router's public IPv4 address (Unbound, IPv4 only as configured), DNS4EU's egress over IPv6 and IPv4 (address
+blocks of CDN77 and DataCamp) and Cloudflare's. The site's deliberately broken names make Unbound answer
+SERVFAIL, so the blocker hands each of them to the three fallbacks in turn: that is how the outside operators
+appear (inferred; a reading of the blocker's counters around a reload would confirm it). DNSSEC rows: ECDSA
+P-256 and P-384 pass (invalid, expired and missing signatures refused); Ed25519 fails on all three; MLDSA44
+fails, which the site marks as an algorithm "not yet widely validated". The Ed25519 failure comes from Unbound
+1.6.0: stretch's `libcrypto.so.1.1` (1.1.0l) holds X25519 but no Ed25519 at all (checked in the sandbox
+with `strings`), so Unbound treats such zones as unsigned, as RFC 4035 section 5.2 prescribes for an
+unsupported algorithm, and answers. The fallbacks were not asked, since Unbound did not fail. The kit's
+1.26.3 is built with `USE_ED25519` and `USE_ED448` (its `config.h`), so this row is a check for that step.
+
 **A current Unbound.** Upstream first: Unbound 1.26.3 had been released on 2026-12-09 with eleven CVE fixes,
 and master had nothing newer than the release notes; OpenSSL 3.5 is the LTS branch (to 2030-04-08). The four
 tarballs (Unbound, ldns for `drill`, OpenSSL, expat) were checked against their OpenPGP signatures, and the
