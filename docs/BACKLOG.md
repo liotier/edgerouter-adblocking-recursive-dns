@@ -33,8 +33,10 @@ packaging first would mean packaging and verifying twice.
    local DNS records (owner, 2026-12-12): nothing to move to the router before B2. (2026-12-10) Read on
    2026-12-12 (journal 06): the generated `/etc/dnsmasq.conf` has the three `server=` lines, `strict-order`
    and `no-resolv`; `vyatta-dns-forwarding.pl` writes the options after the servers and `no-resolv` last.
-   It is not: the generator writes `no-resolv` only for a `name-server`, `system`, `dhcp` or public source,
-   so B2 now adds `options no-resolv`. B0 is complete.
+   `no-resolv` does not come from the options: the generator writes it only for a `name-server`, `system`,
+   `dhcp` or public source, so B2 now adds `options no-resolv`. B0 is complete. B1 decided 2026-12-12: the
+   blocker falls back to DNS4EU "Protective with ad blocking" over IPv6, then IPv4, then Cloudflare over IPv6
+   (journal 06, with the reasons for that order).
 
 ## Site configuration (République-ER6P-configuration)
 
@@ -72,6 +74,15 @@ packaging first would mean packaging and verifying twice.
     should include `server=/name/` (the same as `local=`; to verify); measure whether a reload is faster and keeps answering. Sandbox, then router. (2026-12-11)
 14. **A dedicated user** for each daemon instead of the shared `nobody`, created by the boot hook. (2026-12-11)
 15. **A musl build** of the blocker: no NSS question at all, no LGPL static-linking question. (2026-12-11)
+19. **Unbound over IPv6** (`do-ip6: yes`). Today every recursive query leaves over IPv4 through two NATs, the
+    box's and the ISP's CGNAT, each holding a mapping per random source port; whether they keep Unbound's port
+    randomisation (a defence against spoofed answers) is unknown. The router has a working IPv6 path
+    (measured 2026-12-12, journal 06), and the reason for `do-ip6: no` was never recorded (it came with the
+    kit of 2026-12-10). Router, after the 1.26.3 step, as a change of its own. (2026-12-12)
+20. **The template's fallback suggestions** (`localdns/blocker/blocker.conf.in`): 9.9.9.9 has not answered
+    French addresses since 2026-11-24 (journal 02), and the comment should give the order rule of journal 06
+    (a fallback on a path Unbound does not use first; a silent server is passed only on client retry). With
+    the next release. (2026-12-12)
 
 ## Later
 

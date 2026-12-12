@@ -35,6 +35,22 @@ name-server source is configured, never because of `options`. Deleting the three
 therefore have let the EdgeOS dnsmasq read `/etc/resolv.conf` and forward to the ISP box as well, past the
 blocker. The runbook's B2 had no such line; it now adds `options no-resolv`.
 
+**Phase B, step B1: the blocker's fallbacks.** The owner turned them on ("getting answers from DNS4EU is
+better than denial of service") with DNS4EU's "Protective with ad blocking" service, and accepted a large
+operator as the fallback of the fallback. Two facts set the order. Upstream dnsmasq under `strict-order` moves
+to the next server at once only on SERVFAIL, REFUSED or a local send error (`src/forward.c` at `8c43e4d`,
+lines 1276-1283 and 525-579); past a silent server it moves only when the client retries ("dnsmasq relies on
+DNS clients to do retries", man page, `--fast-dns-retry`). And Unbound recurses over IPv4 only (`do-ip6: no`),
+through the box's NAT and the ISP's CGNAT: an IPv4 fallback fails with Unbound when that path fails, an IPv6
+one leaves from the router's own address with no NAT. Hence `server=2a13:1001::86:54:11:13`, then
+`server=86.54.11.13`, then `server=2606:4700:4700::1111` (Cloudflare was already one of the router's
+name-servers, so no new operator sees queries). The second address of each DNS4EU pair was left out: same /24
+and same /64 as the first, so no second route. Measured from the router before the edit (2026-12-12): `eth1`
+has a global SLAAC address in the box's /64 and a default route learnt from the box's advertisements; DNS4EU
+answers over both families; it returns SERVFAIL for `sigfail.verteiltesysteme.net`, so it validates DNSSEC
+(its page does not say so); it answers a name on its own list with `0.0.0.0`, NOERROR, TTL 1 s, where the
+blocker answers NXDOMAIN. The three-line edit passed the blocker build's `--test` under qemu.
+
 **A current Unbound.** Upstream first: Unbound 1.26.3 had been released on 2026-12-09 with eleven CVE fixes,
 and master had nothing newer than the release notes; OpenSSL 3.5 is the LTS branch (to 2030-04-08). The four
 tarballs (Unbound, ldns for `drill`, OpenSSL, expat) were checked against their OpenPGP signatures, and the
