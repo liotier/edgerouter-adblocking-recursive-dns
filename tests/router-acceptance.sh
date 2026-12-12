@@ -102,6 +102,26 @@ kill_bench() {
 # rows of a dm-knee-test.sh table: "size load_s VmHWM_kB cpu_us/q user_us/q sys_us/q minflt majflt"
 rows() { awk 'NF == 8 && $1 ~ /^[0-9]+$/ && $4 ~ /^[0-9]+$/' "$1" 2>/dev/null; }
 
+# LastTriggerUSec as epoch seconds. systemd 232 prints this timestamp as a time span since the epoch
+# ("56y 11month 1w 3d 8h 1min 12.215494s" on the ER-6P, 2026-12-12, for 04:31:12 CET); later versions print
+# a date. Units as in systemd's time-util.h (a year is 365.25 days, a month 30.44). Empty if neither parses.
+fired_at() {
+  local s
+  if s=$(printf '%s\n' "$1" | awk '{
+        t = 0
+        for (i = 1; i <= NF; i++) {
+          v = $i; u = $i; sub(/[a-z]+$/, "", v); sub(/^[0-9.]+/, "", u)
+          if (v !~ /^[0-9.]+$/) exit 1
+          if (u == "y") m = 31557600; else if (u == "month") m = 2629800; else if (u == "w") m = 604800
+          else if (u == "d") m = 86400; else if (u == "h") m = 3600; else if (u == "min") m = 60
+          else if (u == "s") m = 1; else if (u == "ms") m = 0.001; else if (u == "us") m = 0.000001
+          else exit 1
+          t += v * m
+        }
+        printf "%d\n", t }') && [ -n "$s" ]; then echo "$s"; return; fi
+  case "$1" in *[0-9]-[0-9]*) date -d "$1" +%s 2>/dev/null ;; esac
+}
+
 # The updater's last run: its unit result and the last line of its log. SYSTEMCTL_EXIT is empty in check mode.
 judge_update() {
   local rc=$1 res last log=$HOME_DIR/var/last-run.log
@@ -149,7 +169,11 @@ EOF
 main() {
   trap kill_bench EXIT
   trap 'exit 130' INT TERM HUP
-  echo "localdns acceptance test: release $TAG, kit ${KIT_COMMIT:-?}, mode $MODE"
+  if [ "$MODE" = check ]; then
+    # check mode fetches and installs nothing: name the kit the last full run installed, if it recorded one
+    ik=$(cat "$WORK/installed-kit" 2>/dev/null)
+    echo "localdns acceptance test: release $TAG, installed kit ${ik:-not recorded (installed before this script recorded it)}, mode check"
+  else echo "localdns acceptance test: release $TAG, kit ${KIT_COMMIT:-?}, mode $MODE"; fi
 
   # ------------------------------------------------------------------ 0. preconditions (read-only)
   step "0. Preconditions (read-only)"
@@ -266,6 +290,7 @@ main() {
     INSTALLED=1
     if "${CLEAN[@]}" "$KIT/localdns/install/install.sh" ${args[@]+"${args[@]}"} 2>&1 | indent; [ "${PIPESTATUS[0]}" = 0 ]; then
       pass "install.sh completed"
+      echo "$KIT_COMMIT, installed $(date '+%F %T')" > "$WORK/installed-kit"
     else
       journalctl -u localdns-unbound -u localdns-blocker -n 30 --no-pager 2>/dev/null | indent
       abort "install.sh failed (its last lines above say why)"
@@ -285,7 +310,13 @@ main() {
     lt=$(systemctl show -p LastTriggerUSec localdns-blocker-update.timer 2>/dev/null | cut -d= -f2)
     case "$lt" in
       ""|n/a|0) warn "the daily timer has not fired yet: the run below was started by hand or by the installer" ;;
-      *) info "the daily timer last fired: $lt" ;;
+      *) when=$(fired_at "$lt")
+         if [ -n "$when" ]; then
+           age=$(( $(date +%s) - when ))
+           info "the daily timer last fired $(( age / 3600 )) h $(( age % 3600 / 60 )) min ago ($(date -d "@$when" '+%F %T' 2>/dev/null || echo "epoch $when"))"
+           # 04:20 plus up to 30 min each day: a gap over 26 h means a missed run
+           [ "$age" -gt $(( 26 * 3600 )) ] && warn "the daily timer has not fired for more than 26 h"
+         else info "the daily timer last fired: $lt"; fi ;;
     esac
     judge_update ""
   fi

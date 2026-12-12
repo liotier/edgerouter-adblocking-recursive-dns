@@ -91,6 +91,20 @@ Four traps in writing it, all in the test, not the product:
 the thread of 9e457b1 ([2026q4/018676](https://lists.thekelleys.org.uk/pipermail/dnsmasq-discuss/2026q4/018676.html);
 text and the story of its lost line breaks in [upstream/dnsmasq/tested-by-reply.md](../../upstream/dnsmasq/tested-by-reply.md)).
 
-**Not yet known.** The first unattended refresh (04:30 on 2026-12-12), judged by `--check-only --no-bench`
-afterwards. Then v0.1.1: the same binary with the corrected kit, notes prepared in
-[docs/releases/v0.1.1.md](../releases/v0.1.1.md).
+**Fourth run** (2026-12-12 12:01 CET, `--check-only --no-bench`, after the first unattended refresh):
+**ACCEPTED**, 10 PASS, 0 WARN, 0 FAIL.
+
+- The timer fired at 04:31:12 CET (04:20 plus its random delay). The updater fetched five sources (OISD
+  updated, four unchanged), built 1,174,582 entries at 04:34:24, installed the list at 04:34:36 and restarted
+  the blocker at 04:34:47: 215 s in all, unit result `success`.
+- The self-test passed again on the new list, DNSSEC validation included; memory unchanged (Unbound
+  11,976 kB, the blocker's peak 58,604 kB); the EdgeOS dnsmasq kept its process and configuration.
+- Two defects of the report, not of the kit. The timer's last trigger read "56y 11month 1w 3d 8h 1min
+  12.215494s": systemd 232 prints `LastTriggerUSec` as a time span since 1970, which decodes exactly to
+  04:31:12 CET. The header named kit `091d45d` (v0.1.0's pin, the script's default) although check mode
+  installs nothing and the router runs the kit of `83aa402`. Fixed: the script decodes the span, prints the
+  age, warns beyond 26 h, and in check mode names the kit the last full run recorded. The summary's
+  benchmark table is the stored one of 2026-12-11, now labelled with its date.
+
+That completes the router checks for v0.1.1: the same binary with the corrected kit, notes in
+[docs/releases/v0.1.1.md](../releases/v0.1.1.md); the owner publishes it.

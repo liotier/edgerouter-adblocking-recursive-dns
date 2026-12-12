@@ -56,9 +56,9 @@ rebuilds, commits the new checksums with an explanation, and the release is atte
 - **v0.1.0** (pre-release, 2026-12-11): the binary is good, the kit is not. Its first router install stopped at
   Unbound 1.6.0's configuration check ([journal 05](journal/05-first-router-install.md)). Not to be promoted.
 - **v0.1.1** (prepared, not published): same binary, corrected kit; notes in
-  [releases/v0.1.1.md](releases/v0.1.1.md). To be published, as a full release (`FINAL=1`), once the corrected
-  kit has passed on the router: a full acceptance run (self-test included) and a `--check-only` after the first
-  unattended refresh. Then v0.1.0's notes get a first line pointing at v0.1.1, and the links to v0.1.0 in
+  [releases/v0.1.1.md](releases/v0.1.1.md). To be published as a full release (`FINAL=1`). The router checks
+  have passed: a full acceptance run with the self-test (2026-12-11) and a `--check-only` after the first
+  unattended refresh (2026-12-12, [journal 05](journal/05-first-router-install.md)). Then v0.1.0's notes get a first line pointing at v0.1.1, and the links to v0.1.0 in
   `README.md`, `docs/guide/deployment.md` and `localdns/dist/README.md` move to v0.1.1 (same binary, so they
   stay valid meanwhile).
 - The release's links point at the tag, so they keep working after the branch is tidied into `main`.
