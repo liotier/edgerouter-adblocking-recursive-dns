@@ -88,8 +88,9 @@ packaging first would mean packaging and verifying twice.
     the next release. (2026-12-12)
 21. **The blocker never returns SERVFAIL** (findings section 6, measured in the sandbox 2026-12-12): upstream
     master under `strict-order` drops the SERVFAIL of its last server, so a failing name costs the client one
-    timeout (on the router: 5.0 s with `dig`, measured 2026-12-12). Next: check the dnsmasq-discuss archive (2021q3 onwards: the code is
-    from 2561f9f) and draft a report in `upstream/` if it is not known. A local patch only if upstream
+    timeout (on the router: 5.0 s with `dig`, measured 2026-12-12). Not reported upstream (archive checked
+    2026-12-12); report drafted: [upstream/dnsmasq/strict-order-servfail/](../upstream/dnsmasq/strict-order-servfail/report.md),
+    for the owner to send. A local patch only if upstream
     declines (policy: [upstream/README.md](../upstream/README.md)). (2026-12-12)
 22. ~~**Logs on EdgeOS**~~ Done 2026-12-12: no systemd journal, rsyslog keeps `*.notice;local7.debug`; the
     guides and `router-acceptance.sh` no longer rely on `journalctl`; counters through `servers.bind`.

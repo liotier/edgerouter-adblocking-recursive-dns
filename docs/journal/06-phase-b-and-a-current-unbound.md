@@ -102,13 +102,22 @@ known (no query log); Unbound 1.26.3's `log-servfail` would say, at error level 
 router's public IPv4 address (Unbound, IPv4 only as configured), DNS4EU's egress over IPv6 and IPv4 (address
 blocks of CDN77 and DataCamp) and Cloudflare's. The site's deliberately broken names make Unbound answer
 SERVFAIL, so the blocker hands each of them to the three fallbacks in turn: that is how the outside operators
-appear (inferred; a reading of the blocker's counters around a reload would confirm it). DNSSEC rows: ECDSA
+appear. The counters confirm it: between the readings before and after the test, the three fallbacks each
+rose by 18 queries, all failed, and DNS4EU answered 3 more real names (7 in all; Unbound 1,336 queries, 34
+failed). DNSSEC rows: ECDSA
 P-256 and P-384 pass (invalid, expired and missing signatures refused); Ed25519 fails on all three; MLDSA44
 fails, which the site marks as an algorithm "not yet widely validated". The Ed25519 failure comes from Unbound
 1.6.0: stretch's `libcrypto.so.1.1` (1.1.0l) holds X25519 but no Ed25519 at all (checked in the sandbox
 with `strings`), so Unbound treats such zones as unsigned, as RFC 4035 section 5.2 prescribes for an
 unsupported algorithm, and answers. The fallbacks were not asked, since Unbound did not fail. The kit's
 1.26.3 is built with `USE_ED25519` and `USE_ED448` (its `config.h`), so this row is a check for that step.
+
+**Upstream first, for the lost SERVFAIL.** The dnsmasq-discuss thread indexes from 2021q1 to 2026q4 hold no
+report of it; the closest threads are about servers that do not respond (2023), SERVFAIL and EDNS options
+(2024, unanswered) and a duplicate query that advances under `strict-order` (2026-12-02, unanswered, same
+`old_src` logic). A self-contained reproduction (`upstream/dnsmasq/strict-order-servfail/repro.py`) shows it
+on a native x86-64 build of `8c43e4d` too, and REFUSED behaves the same. The report is drafted for the owner
+to send.
 
 **A current Unbound.** Upstream first: Unbound 1.26.3 had been released on 2026-12-09 with eleven CVE fixes,
 and master had nothing newer than the release notes; OpenSSL 3.5 is the LTS branch (to 2030-04-08). The four
