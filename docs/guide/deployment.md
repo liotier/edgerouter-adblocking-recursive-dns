@@ -188,12 +188,18 @@ Names found there need a home on the router, for instance
 Edit `/config/user-data/localdns/etc/blocker.conf`: remove the `#` before `server=1.1.1.1` (or the public
 resolver you accept as a safety net), then `systemctl restart localdns-blocker`. The reasons, and what it
 costs in privacy, are in the file and in [architecture.md](architecture.md). Keep them on until phase C.
+With several, order matters: the blocker moves past a server at once only on SERVFAIL, REFUSED or a local
+send error, and past a silent one only when the client retries. Put first a resolver reached over a path
+Unbound does not use: with `do-ip6: no`, an IPv6 address. The ER-6P of this repository uses DNS4EU over IPv6,
+DNS4EU over IPv4, then Cloudflare over IPv6, each tested from the router first with `drill @ADDRESS`
+([journal 06](../journal/06-phase-b-and-a-current-unbound.md)).
 
 ### B2. Point the router's dnsmasq at the stack
 
 The two local servers go through `options` because `name-server` takes plain addresses without a port.
 They must be the only upstreams, in this order (`#5301` before `#5335`; they also sort in that order
-alphabetically, so the result does not depend on how EdgeOS orders `options` lines). Using the address list
+alphabetically; EdgeOS 3.0.1 wrote them in the order they were set, after the existing `strict-order`, measured
+on 2026-12-12). Using the address list
 from B0, in configuration mode:
 
 ```

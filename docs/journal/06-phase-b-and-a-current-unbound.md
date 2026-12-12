@@ -53,7 +53,26 @@ blocker answers NXDOMAIN. The three-line edit passed the blocker build's `--test
 IPv6 answered too and returned SERVFAIL for the broken name. Applied the same day (backup
 `etc/blocker.conf.before-b1`); after the restart the self-test passed every check, with 1,174,582 list
 entries, the blocker at 54 MB resident (59 MB peak) and Unbound at 11 MB. The self-test does not exercise the
-fallbacks; the blocker's start-up log lists the servers it read.
+fallbacks; the blocker's start-up log lists the servers it read. `journalctl -u localdns-blocker` answered
+"No journal files were found": the router keeps no systemd journal, so the guides' `journalctl` lines show
+nothing there (where the daemons' messages go: to be read).
+
+**Phase B, steps B2 and B3 (2026-12-12, 14:49).** The three `name-server` entries deleted, the options
+`server=127.0.0.1#5301`, `server=127.0.0.1#5335` and `no-resolv` set, `compare`, `commit`, no `save`. The
+generated `/etc/dnsmasq.conf` holds `strict-order`, the two loopback servers in that order and `no-resolv`,
+and no other `server=` line: EdgeOS wrote the options in the order they were set, after the existing one.
+From a LAN workstation, `doubleclick.net` answered NXDOMAIN and `example.net` NOERROR with two addresses
+(no `ad` flag: the 2.85 front end does not pass it). The self-test passed every check, front end included.
+The front end's statistics 73 s after its restart: 35 queries forwarded, 6 answered locally; the blocker 33
+(2 NXDOMAIN, average 172 ms, 2 "retried"), Unbound directly 2 (138 ms), no public server. Under
+`strict-order` the front end sends to its second server only on a client's retry, or at once after a
+SERVFAIL for a client without EDNS, so the 2 queries to Unbound are the blocker's 2 retries. The statistics
+line has upstream's 2.88 format (commit `a2ee242`, 2022-09-15; 2.85 printed "retried or failed"), so
+Ubiquiti's "2.85" carries later code. If it counts as 2.88 does (`src/forward.c`), "retried" is a client's
+resend and "failed" an internal re-send after SERVFAIL or REFUSED: "failed 0" then says the 2 were client
+retries, likely cold-cache recursions that outlasted a one-second client timeout (inferred). Such a retry
+bypasses the blocker, which matters little for blocking (a listed name is answered at once and never
+retried) but is a number to follow during the soak. The soak (B4) started then.
 
 **A current Unbound.** Upstream first: Unbound 1.26.3 had been released on 2026-12-09 with eleven CVE fixes,
 and master had nothing newer than the release notes; OpenSSL 3.5 is the LTS branch (to 2030-04-08). The four

@@ -36,7 +36,9 @@ packaging first would mean packaging and verifying twice.
    `no-resolv` does not come from the options: the generator writes it only for a `name-server`, `system`,
    `dhcp` or public source, so B2 now adds `options no-resolv`. B0 is complete. B1 decided 2026-12-12: the
    blocker falls back to DNS4EU "Protective with ad blocking" over IPv6, then IPv4, then Cloudflare over IPv6
-   (journal 06, with the reasons for that order).
+   (journal 06, with the reasons for that order). B2 and B3 done 2026-12-12 at 14:49 (committed, not saved):
+   the LAN resolves through the stack, the self-test passes through the front end. The soak (B4) runs; phase C
+   (`save`) after it. Open: where the daemons' messages go on a router without a systemd journal.
 
 ## Site configuration (République-ER6P-configuration)
 
