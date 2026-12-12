@@ -38,7 +38,13 @@ The build needed three corrections, each found by running it:
 - The final report's static check called the host's `readelf`, absent in the release container, where it
   would have passed vacuously. It uses the cross `readelf` and fails if that cannot read the file.
 
-Result: `unbound-1.26.3-mips-static.tar.gz`, SHA-256 `82d9d480...`, the same from two builds in a row. Under
+Result: `unbound-1.26.3-mips-static.tar.gz`, SHA-256 `82d9d480...`, the same from two builds in a row.
+**CI did not reproduce it** (`6ea2252f...`, `unbound-checkconf` 4 bytes shorter), with the same toolchain
+versions. Cause, found by installing flex in the sandbox and getting CI's hash: Unbound's tarball ships its
+configuration parser already generated, but its Makefile touches `configparser.h`, which makes
+`configlexer.c` look stale, and regenerates it when `flex` is installed, as it is on GitHub's runners. Fix:
+`make LEX=: YACC=:`, and the build fails if those files change; with flex installed it gives `82d9d480...`
+again. Two builds on one machine prove little about reproducibility: the second host is the test. Under
 qemu, as `nobody`, in an emulated root with the router's `compat` NSS configuration and no library:
 `unbound-checkconf` passes, the unit's commands start Unbound, it answers from its local zone through the MIPS
 `drill`. With the shipped `num-threads: 2`, Unbound warned at start that its built-in event loop cannot handle

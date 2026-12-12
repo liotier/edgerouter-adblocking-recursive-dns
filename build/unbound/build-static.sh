@@ -101,7 +101,8 @@ say "ldns $LDNS_VERSION drill built"
 
 # ---- 5. Unbound: built-in event loop (no libevent), no Python, no DNSCrypt, no DNS over HTTPS/QUIC, no
 # systemd notify, no GOST (DNSSEC algorithm 12, which OpenSSL 3 only offers through an engine; RFC 8624
-# deprecates it: such zones validate as insecure). The defaults (paths, user name) are overridden by the kit's configuration file.
+# deprecates it: such zones validate as insecure). The defaults (paths, user name) are overridden by the
+# kit's configuration file.
 cd "$WORK/src/unbound-$UNBOUND_VERSION"
 run unbound-configure ./configure --host="$HOST" --prefix=/usr --sysconfdir=/etc \
   --with-ssl="$SYSROOT" --with-libexpat="$SYSROOT" --enable-fully-static --disable-shared \
@@ -109,7 +110,15 @@ run unbound-configure ./configure --host="$HOST" --prefix=/usr --sysconfdir=/etc
   --without-libnghttp2 --without-libngtcp2 --disable-dnscrypt --disable-systemd --disable-gost \
   --with-username="" --with-chroot-dir="" --with-pidfile="" \
   LIBS="$SSL_LIBS"
-run unbound-make make -j"$JOBS" unbound unbound-checkconf
+# The tarball ships the configuration parser already generated (util/configlexer.c, util/configparser.c/.h),
+# but the Makefile regenerates the lexer whenever flex is installed (it touches configparser.h, which makes
+# configlexer.c look stale): the result then depends on the host's flex. Seen on 2026-12-12, CI's runner has
+# flex, the session's sandbox did not, and the hashes differed. LEX=: YACC=: keeps upstream's files, and the
+# check below fails the build if they changed anyway.
+gen=(util/configlexer.c util/configparser.c util/configparser.h)
+gen_sums=$(sha256sum "${gen[@]}")
+run unbound-make make -j"$JOBS" LEX=: YACC=: unbound unbound-checkconf
+[ "$(sha256sum "${gen[@]}")" = "$gen_sums" ] || die "the build regenerated Unbound's parser files (flex or bison ran)"
 for b in unbound unbound-checkconf; do "$STRIP" -o "$WORK/stage/$b" "$b"; done
 say "Unbound $UNBOUND_VERSION built"
 
@@ -142,4 +151,6 @@ for b in unbound unbound-checkconf drill; do
   if "$READELF" -d "$f" | grep -q NEEDED; then die "$b is not static"; fi
   printf '%-18s %8d bytes  %s\n' "$b" "$(stat -c %s "$f")" "$(awk -F: '/Flags/ {gsub(/^ +/, "", $2); print $2}' <<< "$hdr")"
 done
+# per file, so that two builds that differ can be compared from their logs alone
+( cd "$WORK/pkg" && find "$NAME" -type f | sort | xargs sha256sum )
 say "$OUT"; cat "$OUT.sha256"

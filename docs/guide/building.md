@@ -121,7 +121,9 @@ stripped, about 7 MB each, the licences, and a `VERSIONS` file. Same toolchain a
   libatomic's objects to `libcrypto.a` (allowed by the GCC Runtime Library Exception).
 - **Reproducibility**: `unbound -V` prints the configure line, and OpenSSL records its directories, so the
   build directory is fixed (`/tmp/localdns-unbound-build`) and `SOURCE_DATE_EPOCH` is Unbound's release
-  day. Two builds in a row gave the same SHA-256 (2026-12-12); CI rebuilds and compares.
+  day. The configuration parser is the one shipped in Unbound's tarball (`make LEX=: YACC=:`): otherwise a
+  host with `flex` installed regenerates it and the binary differs (found when CI did not reproduce the
+  first build, 2026-12-12). CI rebuilds and compares.
 - **Static glibc**: the link warns about `getpwnam`, `getaddrinfo` and others, which would need NSS modules
   at run time. The configuration avoids them (`username: ""`, numeric addresses only); the qemu test
   ([`tests/test-unbound-qemu.sh`](../../tests/test-unbound-qemu.sh)) runs Unbound as `nobody` in an emulated

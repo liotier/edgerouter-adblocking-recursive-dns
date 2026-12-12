@@ -36,6 +36,7 @@ jobs:
       - name: Unbound under qemu, as the unit runs it
         run: sudo tests/test-unbound-qemu.sh
       - uses: actions/upload-artifact@v4
+        if: always()     # also when not reproduced: the file to compare with
         with:
           name: unbound-mips-static
           path: |

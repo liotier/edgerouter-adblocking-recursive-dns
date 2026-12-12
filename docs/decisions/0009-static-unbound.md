@@ -19,7 +19,8 @@ extracted tree. The project now follows two upstreams' security releases, and Op
 until 2030-04-08). GOST (algorithm 12) is not built. The root anchor stays pinned for now; RFC 5011
 tracking is possible with this Unbound but needs a file it can write (backlog item 10).
 
-**Tested.** Two builds in a row gave the same SHA-256; under qemu, as `nobody`, with the router's NSS
+**Tested.** The same SHA-256 in the sandbox, with and without flex installed, and in CI (once the parser
+fix was in: journal 06); under qemu, as `nobody`, with the router's NSS
 configuration and no library: the configuration check, the unit's commands, an answer from the local
 zone, an upgrade over a v0.1.x layout. **Not yet tested on the router**, and not yet released.
 
