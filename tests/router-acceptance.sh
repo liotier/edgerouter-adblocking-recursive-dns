@@ -140,7 +140,8 @@ judge_update() {
 summary() {
   step "Summary"
   if [ -s "$BENCH/release.txt" ]; then
-    echo "CPU per query for an unlisted name, us (daemon user+system time over 1,000 queries):"
+    # in check mode, or with --no-bench, this is the table of an earlier run: say when it was measured
+    echo "CPU per query for an unlisted name, us (daemon user+system time over 1,000 queries; measured $(date -r "$BENCH/release.txt" '+%F %T' 2>/dev/null || echo '(date unknown)')):"
     printf '  %-10s %12s %16s\n' entries "EdgeOS 2.85" "release binary"
     rows "$BENCH/release.txt" | while read -r size _ _ cpu _; do
       s=$(rows "$BENCH/stock.txt" | awk -v n="$size" '$1 == n {print $4}')
