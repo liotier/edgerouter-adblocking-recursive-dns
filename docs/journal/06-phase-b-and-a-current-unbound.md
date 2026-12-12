@@ -12,14 +12,24 @@ Order recorded in the backlog.
 fifth run; nothing was installed). Fixed in the guide and guarded in `release.sh`.
 
 **SSH key.** `ssh-copy-id` failed with "Permission denied" on `.ssh/authorized_keys`: EdgeOS keeps keys in
-its configuration and writes that file from it (inferred from the Vyatta lineage; the owner's read-only check
-was proposed). The procedure is `loadkey` in configuration mode, `commit`, a test login, then `save`
-([proposed change 3](../../République-ER6P-configuration/proposed-changes.md)). Pending on the owner's side.
+its configuration and writes that file from it (inferred from the Vyatta lineage, not checked: the read-only
+look was run as root, at `/root/.ssh`, which does not exist). The configuration template accepts
+`ssh-ed25519` (read on the router). The owner loaded the key with `loadkey admin /tmp/kitandara.pub` (comment
+replaced by `kitandara`), logged in with the key alone from the workstation, then saved
+([proposed change 3](../../République-ER6P-configuration/proposed-changes.md)). The paste shows no `commit`,
+yet `save` printed no warning about uncommitted changes and the key worked. `configure` worked from root's
+shell, against the session's advice that it needs the `admin` CLI.
 
-**Phase B, step B0.** The Pi-hole holds no local DNS records (owner): nothing to move before B2. The
-read-only commands of B0 were sent; the open question is whether EdgeOS still writes `no-resolv` once the
-three `name-server` entries are removed (if not, the EdgeOS dnsmasq would also forward to the ISP box listed
-in `/etc/resolv.conf`, past the blocker).
+**Phase B, step B0.** The Pi-hole holds no local DNS records (owner): nothing to move before B2. Read on the
+router (read-only): `service dns forwarding` has `cache-size 10000`, `listen-on eth0`, the name-servers
+192.168.1.3, 1.1.1.1 and 86.54.11.100, and `options strict-order`. The EdgeOS dnsmasq runs as `dnsmasq` with
+the default configuration file and `--local-service`; `/etc/dnsmasq.conf`, written by
+`vyatta-dns-forwarding.pl`, holds `log-facility=/var/log/dnsmasq.log`, `interface=eth0`, the cache size, the
+three `server=` lines, `strict-order` and `no-resolv`; `/etc/dnsmasq.d/` holds one empty file. So the runbook's
+statistics step looked in the wrong log (`/var/log/messages`): corrected. In the generator, the options are
+written after the servers and `no-resolv` last; whether `no-resolv` is still written when no `name-server` is
+left decides B2 (if not, the EdgeOS dnsmasq would also forward to the ISP box in `/etc/resolv.conf`, past the
+blocker), and the grep did not show its condition.
 
 **A current Unbound.** Upstream first: Unbound 1.26.3 had been released on 2026-12-09 with eleven CVE fixes,
 and master had nothing newer than the release notes; OpenSSL 3.5 is the LTS branch (to 2030-04-08). The four

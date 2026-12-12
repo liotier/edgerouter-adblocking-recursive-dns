@@ -238,10 +238,11 @@ On the router:
 
 ```sh
 # FRONT=192.168.1.1 /config/user-data/localdns/bin/localdns-selftest.sh      # also tests the front end
-# kill -USR1 $(pgrep -u dnsmasq -x dnsmasq); sleep 1; grep dnsmasq /var/log/messages | tail -15
+# kill -USR1 $(cat /run/dnsmasq/dnsmasq.pid); sleep 1; tail -15 /var/log/dnsmasq.log
 ```
 
-The `-USR1` statistics list each upstream with "queries sent"; both loopback servers must appear, the blocker
+The EdgeOS dnsmasq logs to `/var/log/dnsmasq.log` (`log-facility=` in its generated file, read on
+2026-12-12; this step said `/var/log/messages` before). The `-USR1` statistics list each upstream with "queries sent"; both loopback servers must appear, the blocker
 with nearly all of the traffic. If a public address appears, the wiring is wrong: roll back and read B0
 again. To watch live that the chain is used:
 

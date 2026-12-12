@@ -69,6 +69,9 @@ per-interface rule sets, so it is a larger change than the lines above; not trie
 
 ## 3. Never be locked out again: SSH key login
 
+**Result (2026-12-12): done.** An ed25519 key named `kitandara` loaded with `loadkey`, a key-only login
+tested from that workstation, then `save`. Password login is still enabled (deliberately, for now).
+
 **Why.** The ER-X was lost to a forgotten password. A key in the configuration (public, so it may live in
 this repository) gives a second way in. Copy your public key to the router first (`scp ~/.ssh/id_ed25519.pub
 admin@192.168.1.1:/tmp/`), then:

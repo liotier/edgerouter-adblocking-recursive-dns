@@ -30,11 +30,14 @@ packaging first would mean packaging and verifying twice.
    during an Unbound outage, against queries sent to a public resolver), the owner's. Optional: `date`
    right after the next real reboot. (2026-12-11)
 4. **Router: runbook step B0** (how EdgeOS writes the `options` lines). The Pi-hole (192.168.1.3) holds no
-   local DNS records (owner, 2026-12-12): nothing to move to the router before B2. (2026-12-10)
+   local DNS records (owner, 2026-12-12): nothing to move to the router before B2. (2026-12-10) Read on
+   2026-12-12 (journal 06): the generated `/etc/dnsmasq.conf` has the three `server=` lines, `strict-order`
+   and `no-resolv`; `vyatta-dns-forwarding.pl` writes the options after the servers and `no-resolv` last.
+   Open: whether `no-resolv` is still written with no `name-server` left (the condition around its line 172).
 
 ## Site configuration (République-ER6P-configuration)
 
-5. **SSH key** ([proposed change 3](../République-ER6P-configuration/proposed-changes.md)): the owner, soon. Then the
+5. ~~**SSH key**~~ Done 2026-12-12 ([proposed change 3](../République-ER6P-configuration/proposed-changes.md)). Then the
    NTP review (the clock check of proposed change 5 is done: item 3). Legacy GUI ciphers (change 4): pending, minor.
    The WAN firewall changes (1 and 2) are deferred with the direct-to-ONT project (item 16). (2026-12-11)
 6. **Run `tools/pull-config.sh` once** and commit the result: checks the script and records the running

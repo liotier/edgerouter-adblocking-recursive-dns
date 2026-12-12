@@ -89,8 +89,9 @@ lines at the bottom of `sources.conf`. Details and sizes: [blocklists.md](blockl
   with a pass or fail per line; exit status is the number of failures. Suitable for a scheduled task that
   mails or logs on failure.
 - `journalctl -u localdns-unbound -u localdns-blocker -u localdns-blocker-update`.
-- Router-side upstream statistics: `kill -USR1 $(pgrep -u dnsmasq -x dnsmasq)`, then the dnsmasq lines of
-  `/var/log/messages`.
+- Router-side upstream statistics: `kill -USR1 $(cat /run/dnsmasq/dnsmasq.pid)`, then the end of
+  `/var/log/dnsmasq.log`, where the EdgeOS dnsmasq logs (its generated file sets `log-facility=`; corrected
+  2026-12-12, this line said `/var/log/messages`).
 
 ## What happens when something fails
 
