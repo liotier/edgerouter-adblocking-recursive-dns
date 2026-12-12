@@ -4,16 +4,15 @@ After=network.target
 
 [Service]
 Type=simple
-# Unbound 1.6.0 (Debian stretch, 2018) parses data from arbitrary authoritative servers: it runs as nobody,
-# not root. The configuration has username: "" (no privilege change inside Unbound) and no pid file, so
-# Unbound writes nothing outside its own memory. Port 5335 needs no privilege.
+# Unbound parses data from arbitrary authoritative servers: it runs as nobody, not root. The configuration
+# has username: "" (no privilege change inside Unbound) and no pid file, so Unbound writes nothing outside
+# its own memory. Port 5335 needs no privilege. The binary is static (build/unbound/): no library path.
 User=nobody
 Group=nogroup
 # Unbound sizes its outgoing sockets from the descriptor limit; an unprivileged process cannot raise it.
 LimitNOFILE=16384
-Environment=LD_LIBRARY_PATH=@HOME@/unbound/root/usr/lib/mips-linux-gnu
-ExecStartPre=@HOME@/unbound/root/usr/sbin/unbound-checkconf @HOME@/etc/unbound.conf
-ExecStart=@HOME@/unbound/root/usr/sbin/unbound -d -c @HOME@/etc/unbound.conf
+ExecStartPre=@HOME@/unbound/current/bin/unbound-checkconf @HOME@/etc/unbound.conf
+ExecStart=@HOME@/unbound/current/bin/unbound -d -c @HOME@/etc/unbound.conf
 Restart=always
 RestartSec=3
 # Address-space ceiling: a runaway process dies instead of taking the router down (no memory cgroup on EdgeOS).

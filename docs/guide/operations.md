@@ -128,7 +128,8 @@ image is dated Dec 31 2014, which suggests that its first boot did start at the 
 A clock that is behind is not fatal: Unbound accepts a signature whose inception lies in the future by up to
 a tenth of its validity period, clamped between 1 h and 24 h by default (`val-sig-skew-min`/`-max`;
 `validator/val_sigcrypt.c` lines 1231 to 1248 of the
-[1.6.0 tarball](https://nlnetlabs.nl/downloads/unbound/unbound-1.6.0.tar.gz), SHA-256 `6b7db874...`, as published).
+[1.6.0 tarball](https://nlnetlabs.nl/downloads/unbound/unbound-1.6.0.tar.gz), SHA-256 `6b7db874...`, as published;
+the same rule at lines 1572 to 1589 of 1.26.3, read 2026-12-12).
 Validity periods measured on 2026-12-11: the root 13 days, `nl` and `nlnetlabs.nl` 28 days (24 h tolerated),
 `cloudflare.com` 2 days (5 h tolerated, but its inception was backdated by a day). So after a clean reboot,
 and probably after a power cut, validation works before NTP answers (inferred, untested). When the clock is
@@ -147,16 +148,17 @@ Check both right after a reboot: `date` and `cat /etc/resolv.conf` (on the ER-6P
 your router, keep the fallback on.
 
 **Root trust anchor.** `etc/unbound.conf` pins the root zone's KSK-2024 (key tag 38696) as a DS record.
-Unbound 1.6.0 cannot track a root key rollover by itself in this configuration. When the root zone
-publishes a new KSK, validation starts failing (SERVFAIL for everything signed) once the old key is
-retired: add the new DS as a second `trust-anchor:` line (IANA publishes the root anchors at
-https://www.iana.org/dnssec/files) or, if you have the packages for it, move to `auto-trust-anchor-file`. The
+This fixed anchor does not follow a root key rollover (RFC 5011 tracking, `auto-trust-anchor-file`, needs a
+file that Unbound can write: not set up yet, backlog item 10). When the root zone publishes a new KSK,
+validation starts failing (SERVFAIL for everything signed) once the old key is retired: add the new DS as a
+second `trust-anchor:` line (IANA publishes the root anchors at https://www.iana.org/dnssec/files). The
 fallback again turns that into a degraded service instead of an outage.
 
 **Firmware upgrades.** An EdgeOS upgrade replaces the root file system but keeps `/config`. The boot hook
 recreates the units and starts the stack. After an upgrade run `bin/localdns-status.sh` and the self-test; a
 newer system may differ in systemd or kernel details. The blocker binary is static, so it does not depend
-on the system's libraries; the Unbound libraries are the extracted stretch ones, also independent.
+on the system's libraries; neither do Unbound and drill, static too since the 1.26.3 kit (v0.1.x used
+libraries extracted from stretch packages, independent of the system's as well).
 
 **Flash wear.** A refresh in which every source changed writes about 100 MB to `/config` (the new list,
 the previous list kept as `.prev`, the changed source copies). Most days only some sources change. The

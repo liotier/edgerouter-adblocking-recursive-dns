@@ -37,8 +37,11 @@ the binary under qemu); the router benchmark of the current binary and the wirin
   CPU to our patch on x86; router confirmation pending. [findings](docs/findings/findings.md), [upstream](upstream/dnsmasq/README.md)
 - A static glibc binary cannot resolve user names on EdgeOS (`nsswitch.conf`: `compat`): run it with
   `--user= --group=` and let systemd drop privileges. Both daemons run as `nobody`.
-- Memory is not the limit (about 50 bytes per name: 60 MB for 1.2 million); Debian stretch's Unbound 1.6.0
-  runs in 12 MB and validates DNSSEC; the router starts with its clock in 2015, which a validator must survive.
+- Memory is not the limit (about 50 bytes per name: 60 MB for 1.2 million); Unbound ran in 12 MB and validated
+  DNSSEC (Debian stretch's 1.6.0, v0.1.x). The kit now builds a current static Unbound (1.26.3, OpenSSL 3.5 LTS
+  built in; tested under qemu, not yet on the router). The router boots with the clock it saved at shutdown,
+  or 2015-01-01 after a reset (corrected 2026-12-12: an earlier version said it always starts in 2015), which
+  a validator must survive.
 
 ## Quick start (ER-6P, EdgeOS 3.0.1)
 

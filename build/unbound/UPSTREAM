@@ -1,0 +1,32 @@
+# Upstream sources of the static Unbound build. Sourced by build/unbound/build-static.sh.
+# Pin release tarballs by SHA-256. Each pin was set after checking the tarball's OpenPGP signature against
+# the signer below, whose fingerprint was itself checked where noted (2026-12-12):
+#
+#   Unbound 1.26.3 (2026-12-09, eleven CVE fixes; master has nothing newer but the release notes) and
+#   ldns 1.9.2: "NLnet Labs releases signing key G2", 2310 1869 0C4D 903E F419 146A A144 323D EAAC DF45,
+#   identical to https://nlnetlabs.nl/downloads/keys/releases-g2.asc. The Unbound tarball's SHA-256 is also
+#   the one of Debian's unbound_1.26.3.orig.tar.gz (unbound_1.26.3-1.dsc).
+#   OpenSSL 3.5.10 (3.5 is the LTS branch, supported to 2030-04-08): signing subkey C46E D3F2 ... 1CB2 of
+#   "OpenSSL <openssl@openssl.org>", B146 647E 45A7 B339 47AB 226B 2A2C 87D1 6169 2D40, the key listed on
+#   https://openssl-library.org/source/.
+#   expat 2.11.0: subkey CB8D E70A ... 3AEC6 of Sebastian Pipping <sping@gentoo.org>,
+#   3176 EF7D B236 7F1F CA4F 306B 1F9B 0E90 9AF3 7285 (keys.openpgp.org, whose user IDs are e-mail verified;
+#   not found on a libexpat page).
+UNBOUND_VERSION=1.26.3
+UNBOUND_URL=https://nlnetlabs.nl/downloads/unbound/unbound-1.26.3.tar.gz
+UNBOUND_SHA256=9a5d920d9bfbfda561a9e14fad286f3d76906d037c5a152c75c895539da5df04
+
+LDNS_VERSION=1.9.2
+LDNS_URL=https://nlnetlabs.nl/downloads/ldns/ldns-1.9.2.tar.gz
+LDNS_SHA256=b524fa21994b6e834200ceb8c27f1b84bda5982fe35706f058196c079db94d5d
+
+OPENSSL_VERSION=3.5.10
+OPENSSL_URL=https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz
+OPENSSL_SHA256=809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
+
+EXPAT_VERSION=2.11.0
+EXPAT_URL=https://github.com/libexpat/libexpat/releases/download/R_2_11_0/expat-2.11.0.tar.xz
+EXPAT_SHA256=61e7614b602201c28a189dafee78f5bceaee192bbde46a930752ff09cf5542fa
+
+# Unbound 1.26.3's release day, as the build's timestamp (OpenSSL's "built on", the archive's file times).
+SOURCE_DATE_EPOCH=1796774400

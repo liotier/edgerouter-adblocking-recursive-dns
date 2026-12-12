@@ -6,16 +6,16 @@
 #   sudo ./install/install.sh [options]
 #     --home DIR          install root (default /config/user-data/localdns; /config survives firmware upgrades)
 #     --binary FILE       blocker binary (default: newest dist/dnsmasq-*-mips-static; needs FILE.sha256)
-#     --debs-dir DIR      take the pinned Debian packages from DIR when present instead of downloading them
+#     --unbound FILE      Unbound tarball (default: newest dist/unbound-*-mips-static.tar.gz; needs FILE.sha256)
 #     --import-pilot DIR  reuse a pilot's blocker directory: sources.conf, allow.txt, extra-block.txt, cache/, blocklist.conf
-#     --no-fetch          never download anything (packages must be present)
 #     --no-start          install only, start nothing
+#     --debs-dir, --no-fetch: accepted and ignored (the Debian stretch Unbound packages of v0.1.x are gone)
 # Test hooks: ROOT=/tmp/x (prefix for /etc and /config/scripts), SYSTEMCTL=cmd, SKIP_ARCH_CHECK=1, SKIP_EXEC_CHECK=1.
 set -eu
 SRC=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 HOME_DIR=${LOCALDNS_HOME:-/config/user-data/localdns}
 ROOT=${ROOT:-}; SYSTEMCTL=${SYSTEMCTL:-systemctl}
-BINARY=""; DEBS_DIR=""; PILOT=""; START=1; FETCH=1
+BINARY=""; UNBOUND_TGZ=""; PILOT=""; START=1
 
 say() { printf '==> %s\n' "$*"; }
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
@@ -23,8 +23,9 @@ usage() { sed -n '2,/^set -eu/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; }
 while [ $# -gt 0 ]; do
   case "$1" in
     --home) HOME_DIR=${2:?}; shift 2 ;;      --binary) BINARY=${2:?}; shift 2 ;;
-    --debs-dir) DEBS_DIR=${2:?}; shift 2 ;;  --import-pilot) PILOT=${2:?}; shift 2 ;;
-    --no-fetch) FETCH=0; shift ;;            --no-start) START=0; shift ;;
+    --unbound) UNBOUND_TGZ=${2:?}; shift 2 ;; --import-pilot) PILOT=${2:?}; shift 2 ;;
+    --debs-dir) shift 2 ;;                   --no-fetch) shift ;;
+    --no-start) START=0; shift ;;
     -h|--help) usage; exit 0 ;;              *) usage >&2; exit 2 ;;
   esac
 done
@@ -36,14 +37,13 @@ ETC=$HOME_DIR/etc; VAR=$HOME_DIR/var; BIN=$HOME_DIR/bin; UB=$HOME_DIR/unbound
 if [ "${SKIP_ARCH_CHECK:-0}" != 1 ]; then
   case "$(uname -m)" in mips64|mips) ;; *) die "built for Octeon EdgeRouters (uname -m = mips64), this machine is $(uname -m)" ;; esac
 fi
-for c in sha256sum dpkg-deb install sed awk cmp; do command -v "$c" >/dev/null 2>&1 || die "missing command: $c"; done
-[ "$FETCH" = 0 ] || command -v curl >/dev/null 2>&1 || die "missing command: curl"
+for c in sha256sum install sed awk cmp tar gzip; do command -v "$c" >/dev/null 2>&1 || die "missing command: $c"; done
 probe=$HOME_DIR; while [ ! -d "$probe" ]; do probe=$(dirname "$probe"); done
 avail=$(df -Pk "$probe" | awk 'NR==2 {print $4}')
 [ "${avail:-0}" -ge 256000 ] || die "less than 250 MB free under $probe (${avail:-0} kB)"
 
 # ---------------------------------------------------------------- 1. directories
-mkdir -p "$BIN" "$ETC/examples" "$VAR/cache" "$HOME_DIR/systemd" "$UB/debs"
+mkdir -p "$BIN" "$ETC/examples" "$VAR/cache" "$HOME_DIR/systemd" "$UB"
 chmod 755 "$HOME_DIR" "$BIN" "$ETC" "$VAR" "$UB"
 
 # ---------------------------------------------------------------- 2. the blocker binary
@@ -65,30 +65,23 @@ inst_script "$SRC/bin/localdns-status.sh"      "$BIN/localdns-status.sh"
 inst_script "$SRC/install/localdns-boot.sh"    "$BIN/localdns-boot.sh"
 say "scripts installed in $BIN"
 
-# ---------------------------------------------------------------- 4. Unbound from the pinned Debian stretch packages
-while read -r sum file; do
-  [ -n "$sum" ] || continue
-  dest=$UB/debs/$file
-  if [ ! -s "$dest" ]; then
-    if [ -n "$DEBS_DIR" ] && [ -s "$DEBS_DIR/$file" ]; then cp "$DEBS_DIR/$file" "$dest"
-    elif [ "$FETCH" = 1 ]; then
-      path=$(awk -v f="$file" '$1 == f {print $2}' "$SRC/unbound/debs.urls"); [ -n "$path" ] || die "no URL for $file in unbound/debs.urls"
-      say "downloading $file"; curl -fsS --max-time 300 -o "$dest" "http://archive.debian.org/debian/$path" || { rm -f "$dest"; die "download failed: $file"; }
-    else die "missing package $file (--debs-dir or allow downloads)"; fi
-  fi
-  [ "$(sha256sum "$dest" | cut -d' ' -f1)" = "$sum" ] || { rm -f "$dest"; die "checksum mismatch for $file (pinned in unbound/SHA256SUMS)"; }
-done < "$SRC/unbound/SHA256SUMS"
-stamp=$(sha256sum "$SRC/unbound/SHA256SUMS" | cut -d' ' -f1)
-if [ "$(cat "$UB/root/.stamp" 2>/dev/null)" != "$stamp" ]; then
-  rm -rf "${UB:?}/root.new"; mkdir -p "$UB/root.new"
-  while read -r sum file; do [ -n "$sum" ] && dpkg-deb -x "$UB/debs/$file" "$UB/root.new"; done < "$SRC/unbound/SHA256SUMS"
-  echo "$stamp" > "$UB/root.new/.stamp"
-  for f in usr/sbin/unbound usr/sbin/unbound-checkconf usr/bin/drill; do [ -x "$UB/root.new/$f" ] || die "package set lacks $f"; done
-  rm -rf "${UB:?}/root"; mv "$UB/root.new" "$UB/root"; say "Unbound unpacked in $UB/root"
-else say "Unbound already unpacked"; fi
-for t in usr/bin/drill usr/sbin/unbound-checkconf; do
-  sed "s|@HOME@|$HOME_DIR|g; s|@TOOL@|$t|g" "$SRC/install/wrapper.in" > "$BIN/$(basename "$t")"; chmod 755 "$BIN/$(basename "$t")"
-done
+# ---------------------------------------------------------------- 4. Unbound: the static build (build/unbound/)
+# unbound, unbound-checkconf and drill, unpacked in unbound/<name>/; unbound/current points at the one in use.
+[ -n "$UNBOUND_TGZ" ] || UNBOUND_TGZ=$(ls -1t "$SRC"/dist/unbound-*-mips-static.tar.gz 2>/dev/null | head -1 || true)
+[ -n "$UNBOUND_TGZ" ] && [ -f "$UNBOUND_TGZ" ] || die "no Unbound tarball: place unbound-*-mips-static.tar.gz (+ .sha256) in dist/ or pass --unbound"
+[ -f "$UNBOUND_TGZ.sha256" ] || die "missing $UNBOUND_TGZ.sha256"
+( cd "$(dirname "$UNBOUND_TGZ")" && sha256sum -c "$(basename "$UNBOUND_TGZ").sha256" >/dev/null ) || die "checksum mismatch: $UNBOUND_TGZ"
+UB_NAME=$(basename "$UNBOUND_TGZ" .tar.gz)
+UB_SUM=$(cut -d' ' -f1 "$UNBOUND_TGZ.sha256")
+if [ "$(cat "$UB/$UB_NAME/.sha256" 2>/dev/null)" != "$UB_SUM" ]; then
+  rm -rf "${UB:?}/$UB_NAME.new"; mkdir -p "$UB/$UB_NAME.new"
+  tar -xzf "$UNBOUND_TGZ" -C "$UB/$UB_NAME.new" --strip-components=1 || die "cannot unpack $UNBOUND_TGZ"
+  for f in bin/unbound bin/unbound-checkconf bin/drill; do [ -x "$UB/$UB_NAME.new/$f" ] || die "$UNBOUND_TGZ lacks $f"; done
+  echo "$UB_SUM" > "$UB/$UB_NAME.new/.sha256"
+  rm -rf "${UB:?}/$UB_NAME"; mv "$UB/$UB_NAME.new" "$UB/$UB_NAME"; say "Unbound unpacked in $UB/$UB_NAME"
+else say "Unbound $UB_NAME already unpacked"; fi
+ln -sfn "$UB_NAME" "$UB/current"
+for t in unbound-checkconf drill; do ln -sfn "../unbound/current/bin/$t" "$BIN/$t"; done
 
 # ---------------------------------------------------------------- 5. configuration: seed what is missing, follow what you never edited, keep the rest
 if [ -n "$PILOT" ]; then
@@ -134,7 +127,8 @@ say "units installed, boot hook in /config/scripts/post-config.d/localdns.sh"
 
 # ---------------------------------------------------------------- 8. start
 if [ "$START" = 1 ]; then
-  $SYSTEMCTL start localdns-unbound.service
+  # restart, not start: on an upgrade the running Unbound is the previous binary
+  $SYSTEMCTL restart localdns-unbound.service
   if [ -s "$VAR/blocklist.conf" ]; then $SYSTEMCTL restart localdns-blocker.service
   else
     say "no blocklist yet: building it in the background (about 4 minutes): tail -f $VAR/last-run.log"
@@ -142,6 +136,16 @@ if [ "$START" = 1 ]; then
   fi
   $SYSTEMCTL start localdns-blocker-update.timer
 fi
+# ---------------------------------------------------------------- 9. remove older Unbound trees, once the new one runs
+# (v0.1.x ran Debian stretch's Unbound 1.6.0 from unbound/root, packages in unbound/debs). Kept if Unbound
+# is not running: the previous unit may still need them.
+if [ "$START" = 0 ] || $SYSTEMCTL is-active --quiet localdns-unbound.service; then
+  if [ -d "$UB/root" ] || [ -d "$UB/debs" ]; then rm -rf "${UB:?}/root" "${UB:?}/debs"; say "removed the Debian stretch Unbound of v0.1.x"; fi
+  for d in "$UB"/unbound-*-static; do
+    [ -d "$d" ] && [ "$(basename "$d")" != "$UB_NAME" ] && { rm -rf "$d"; say "removed the older $(basename "$d")"; }
+  done
+else say "Unbound is not running: older Unbound trees in $UB kept"; fi
+
 cat <<MSG
 
 Installed in $HOME_DIR. Nothing in the EdgeOS configuration was changed.

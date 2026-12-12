@@ -41,8 +41,7 @@ Most of this project exists to work around an old, frozen firmware. On a maintai
   If DHCP is done by something else, one instance with the list and Unbound as its only upstream is enough.
 - **The updater** (`localdns/blocker/blocker-update.sh`) is plain bash, awk and curl; it needs only its paths
   (`LOCALDNS_HOME`) and the restart command (`RESTART_CMD`) adapted.
-- **Systemd units** in `localdns/systemd/` work as templates; replace `@HOME@`, the binary path and the
-  `LD_LIBRARY_PATH` line (not needed with distribution packages).
+- **Systemd units** in `localdns/systemd/` work as templates; replace `@HOME@` and the binary paths.
 
 ## OpenWrt
 

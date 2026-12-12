@@ -20,8 +20,6 @@
 #     --no-bench     skip both CPU benchmarks (about 12 minutes)
 #     --no-stock     skip only the benchmark of the EdgeOS dnsmasq on the same list
 #     --pilot DIR    pilot blocker directory to import (default: /config/user-data/blocker if present)
-#     --debs DIR     directory holding the pinned Unbound .deb files (default: looked for under
-#                    /config/user-data/unbound-pilot; downloaded when absent)
 #     --front ADDR   the router's own resolver, queried read-only (default 192.168.1.1; --front "" skips)
 # Environment: TAG (default v0.1.1); KIT_COMMIT, the commit the kit is taken from. By default: for v0.1.0 the
 # commit it was built from (pinned below); for another tag, the tag itself (the commit is read from GitHub's
@@ -49,16 +47,16 @@ STOCK=/usr/sbin/dnsmasq; CPU_LIMIT_US=1000
 KIT_VARS='LOCALDNS_HOME|BLOCKER_ETC|BLOCKER_VAR|DRILL|UNBOUND_PORT|PROBE_PORT|PROBE_TRIES|SELFTEST_[A-Z]+|FRONT|UPSTREAM|MIN_TOTAL|MAX_TOTAL|MAX_SHRINK_PCT|MAX_GROW_PCT|CURL|DNSMASQ|RESTART_CMD|FORCE|ROOT|SYSTEMCTL|SKIP_ARCH_CHECK|SKIP_EXEC_CHECK'
 CLEAN=(env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin "LOCALDNS_HOME=$HOME_DIR")
 for v in http_proxy https_proxy HTTP_PROXY HTTPS_PROXY no_proxy NO_PROXY; do [ -n "${!v:-}" ] && CLEAN+=("$v=${!v}"); done
-MODE=full; FROM=""; DO_UPDATE=1; DO_BENCH=1; DO_STOCK=1; PILOT=""; DEBS=""; FRONT=192.168.1.1
+MODE=full; FROM=""; DO_UPDATE=1; DO_BENCH=1; DO_STOCK=1; PILOT=""; FRONT=192.168.1.1
 
 usage() { sed -n '2,/^set -u/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; }
 while [ $# -gt 0 ]; do
   case "$1" in
     --fetch-only) MODE=fetch; shift ;;   --check-only) MODE=check; shift ;;
     --no-update) DO_UPDATE=0; shift ;;   --no-bench) DO_BENCH=0; shift ;;   --no-stock) DO_STOCK=0; shift ;;
-    --from|--pilot|--debs|--front)
+    --from|--pilot|--front)
       [ $# -ge 2 ] || { usage >&2; exit 2; }
-      case "$1" in --from) FROM=$2 ;; --pilot) PILOT=$2 ;; --debs) DEBS=$2 ;; --front) FRONT=$2 ;; esac
+      case "$1" in --from) FROM=$2 ;; --pilot) PILOT=$2 ;; --front) FRONT=$2 ;; esac
       shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) usage >&2; exit 2 ;;
@@ -266,9 +264,9 @@ main() {
       if cmp -s "$DL/$f.sha256" "$s"; then pass "$f.sha256 of the release = the one committed at ${KIT_COMMIT:0:7}"
       else abort "$f.sha256 of the release differs from the committed one"; fi
       case "$f" in *-mips-static) BIN_NAME=$f ;; esac
+      cp "$DL/$f" "$KIT/localdns/dist/" || abort "cannot stage $f"     # install.sh takes its files from dist/
     done
     [ -n "$BIN_NAME" ] || abort "the release has no *-mips-static binary"
-    cp "$DL/$BIN_NAME" "$KIT/localdns/dist/" || abort "cannot stage $BIN_NAME"
     if [ "$MODE" = fetch ]; then COMPLETE=1; summary; return; fi
   else
     INSTALLED=1
@@ -279,14 +277,8 @@ main() {
   if [ "$MODE" = full ]; then
     step "2. Install (install.sh; the EdgeOS configuration is not touched)"
     if [ -z "$PILOT" ] && [ -d /config/user-data/blocker ]; then PILOT=/config/user-data/blocker; fi
-    if [ -z "$DEBS" ]; then
-      for d in /config/user-data/unbound-pilot /config/user-data/unbound-pilot/debs; do
-        ls "$d"/*.deb >/dev/null 2>&1 && { DEBS=$d; break; }
-      done
-    fi
     args=()
     [ -n "$PILOT" ] && args+=(--import-pilot "$PILOT")
-    [ -n "$DEBS" ] && args+=(--debs-dir "$DEBS")
     info "running: $KIT/localdns/install/install.sh ${args[*]:-}"
     INSTALLED=1
     if "${CLEAN[@]}" "$KIT/localdns/install/install.sh" ${args[@]+"${args[@]}"} 2>&1 | indent; [ "${PIPESTATUS[0]}" = 0 ]; then
@@ -346,6 +338,16 @@ main() {
     else bad "installed blocker has sha256 ${have:-none}, the release binary $want"; fi
   else info "no kit at $KIT: the installed binary is not compared with the release"; fi
   "$HOME_DIR/bin/dnsmasq-blocker" --version 2>/dev/null | sed -n '1,2p' | indent
+  # Unbound: install.sh records the tarball's checksum in unbound/<name>/.sha256 (kits since the static build)
+  ub_sum=$(ls -1 "$KIT"/localdns/dist/unbound-*-mips-static.tar.gz.sha256 2>/dev/null | head -1)
+  if [ -n "$ub_sum" ]; then
+    ub_name=$(basename "$ub_sum" .tar.gz.sha256); want=$(cut -d' ' -f1 "$ub_sum")
+    have=$(cat "$HOME_DIR/unbound/$ub_name/.sha256" 2>/dev/null)
+    if [ "$have" = "$want" ] && [ "$(readlink "$HOME_DIR/unbound/current")" = "$ub_name" ]; then
+      pass "installed Unbound is the release tarball $ub_name.tar.gz (sha256 ${want:0:16}...)"
+    else bad "installed Unbound: unbound/current is '$(readlink "$HOME_DIR/unbound/current")', recorded sha256 '${have:-none}', the release's $want"; fi
+    "$HOME_DIR/unbound/current/bin/unbound" -V 2>/dev/null | sed -n '1p;/^Linked libs/p' | indent
+  else info "the kit has no static Unbound (a v0.1.x kit: Debian stretch's 1.6.0)"; fi
 
   # ------------------------------------------------------------------ 5. self-test
   step "5. Self-test (loopback${FRONT:+, and read-only queries to $FRONT:53})"

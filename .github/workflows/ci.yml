@@ -16,23 +16,31 @@ jobs:
         run: make lint
       - name: Updater and sanitizer tests (fixtures served on localhost)
         run: DNSMASQ_TEST_BIN="$(command -v dnsmasq)" make test
-      - name: Pinned package list is well formed
-        run: |
-          test "$(grep -c . localdns/unbound/SHA256SUMS)" -eq "$(grep -c . localdns/unbound/debs.urls)"
-          grep -Eq '^[0-9a-f]{64}  [^ ]+$' localdns/unbound/SHA256SUMS
       - name: The router configuration in the repository holds no password hash
         run: '! grep -rnE "\\\$[1256]\\\$|encrypted-password|pre-shared-secret" République-ER6P-configuration/config/'
 
-  unbound-qemu:
-    # The shipped Unbound 1.6.0 (Debian stretch, MIPS) with the configuration and unit install.sh generates,
-    # under qemu on the router's stretch libraries: catches what stopped the first router install (2026-12-11).
+  unbound:
+    # Build the static Unbound from the pinned release tarballs (build/unbound/UPSTREAM), check that the result is
+    # the checksum committed in localdns/dist/, then run it under qemu with the configuration and unit that
+    # install.sh generates, as nobody, with the router's NSS configuration and no library (since 2026-12-12; it
+    # ran Debian stretch's 1.6.0 before, and caught what stopped the first router install on 2026-12-11).
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Install qemu
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-user
+      - name: Install the cross toolchain and qemu
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-mips-linux-gnu libc6-dev-mips-cross binutils-mips-linux-gnu qemu-user
+      - name: Build, and fail if the committed checksum changes
+        run: |
+          make unbound
+          git status --porcelain -- localdns/dist | grep . && { echo "NOT REPRODUCED"; git diff -- localdns/dist; exit 1; } || echo "reproduced"
       - name: Unbound under qemu, as the unit runs it
         run: sudo tests/test-unbound-qemu.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unbound-mips-static
+          path: |
+            localdns/dist/unbound-*-mips-static.tar.gz
+            localdns/dist/unbound-*-mips-static.tar.gz.sha256
 
   blocker-binary:
     # Rebuild the blocker from the pinned, signed upstream commit and check that the result is the
@@ -43,7 +51,9 @@ jobs:
       - name: Install the cross toolchain
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-mips-linux-gnu libc6-dev-mips-cross binutils-mips-linux-gnu qemu-user ldnsutils
       - name: Build, and fail if the committed checksums change (binary and source archive)
-        run: make reproduce
+        run: |
+          make binary
+          git status --porcelain -- localdns/dist | grep . && { echo "NOT REPRODUCED"; git diff -- localdns/dist; exit 1; } || echo "reproduced"
       - name: Smoke test under qemu, unprivileged, no NSS lookup
         run: |
           B=$(ls localdns/dist/dnsmasq-*-mips-static)

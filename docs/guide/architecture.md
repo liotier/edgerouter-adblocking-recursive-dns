@@ -34,7 +34,7 @@ LAN clients (DHCP hands out only the router as DNS)
 +-----------------------------------+   |   |
                                         v   v
                          +-----------------------------+
-                         | Unbound 1.6.0 (Debian 9)    |
+                         | Unbound 1.26.3 (static)     |
                          |   127.0.0.1:5335            |
                          |   recursive, DNSSEC         |
                          |   validating, QNAME-min.    |
@@ -48,7 +48,7 @@ LAN clients (DHCP hands out only the router as DNS)
 |---|---|---|---|---|
 | EdgeOS dnsmasq | stock | 192.168.1.1:53 | existing | DHCP, local names, the LAN-facing cache and the only thing clients talk to |
 | blocker | `dnsmasq-blocker`: upstream dnsmasq (2.93-62-g8c43e4d), static, unmodified | 127.0.0.1:5301 | about 60 MB | answers NXDOMAIN for listed names, forwards the rest; runs as `nobody` |
-| Unbound | Debian stretch 1.6.0 | 127.0.0.1:5335 | about 12 MB at rest | recursive resolution with DNSSEC validation; runs as `nobody` |
+| Unbound | Unbound 1.26.3, static, OpenSSL 3.5 built in (v0.1.x: Debian stretch's 1.6.0) | 127.0.0.1:5335 | about 12 MB at rest (1.6.0, measured; 1.26.3 not yet measured on the router) | recursive resolution with DNSSEC validation; runs as `nobody` |
 | updater | `blocker-update.sh` | none | peak not measured | rebuilds the list daily, restarts the blocker |
 
 ## Why these pieces
@@ -67,16 +67,19 @@ and falls through to Unbound meanwhile.
 **dnsmasq as the blocker, not Unbound's `local-zone`.** The blocker was meant to be the same program already
 trusted on the router, with `local=/domain/` giving subtree blocking and exemptions
 (`server=/name/ip#port`) for free, and a measured cost (about 50 bytes per entry). Blocking inside Unbound
-with a million `local-zone` entries was **not evaluated** on the router; Unbound 1.6.0 is old and its
-zone-tree memory per entry is not known here.
+with a million `local-zone` entries was **not evaluated** on the router; Unbound's zone-tree memory per
+entry is not known here.
 
-**Unbound for recursion.** Small, validating, available as a stretch package for the router's 32-bit big-endian
-MIPS userland, and it ran at about 12 MB resident. It is an old release (1.6.0, with Debian's security patches up to the stretch archive's freeze),
-accepted for this use with one mitigation: it runs as `nobody`, not root, because it parses data from any
-authoritative server on the Internet (the LAN-only listening address limits who can *ask*, not who
-*answers*). The root trust anchor is pinned and needs a manual step at a root key rollover
-([operations.md](operations.md)). Decision record and revisit triggers:
-[0004](../decisions/0004-unbound-stretch-packages.md).
+**Unbound for recursion.** Small and validating. Up to v0.1.1 the kit used Debian stretch's 1.6.0 package,
+the newest built for the router's 32-bit big-endian MIPS userland, which ran at about 12 MB resident
+(measured); but 1.6.0 lacks years of fixes for issues that *answers from the Internet* can trigger. Since
+2026-12-12 the kit builds a current Unbound (1.26.3) statically from pinned release tarballs, with OpenSSL
+3.5 LTS and expat built in, by the same cross-toolchain as the blocker ([building.md](building.md)); it runs
+under qemu with the router's NSS configuration and no library, and is not yet tested on the router. Either
+way it runs as `nobody`, not root, because it parses data from any authoritative server on the Internet
+(the LAN-only listening address limits who can *ask*, not who *answers*). The root trust anchor is pinned
+and needs a manual step at a root key rollover ([operations.md](operations.md)). Decision records:
+[0009](../decisions/0009-static-unbound.md), which supersedes [0004](../decisions/0004-unbound-stretch-packages.md).
 
 **Order and failure.** The blocker is first so that every query is filtered; Unbound is second so that a
 dead or restarting blocker degrades to "no blocking" instead of "no DNS". Under `strict-order`, dnsmasq
@@ -147,7 +150,7 @@ so clients see no `ad` flag but never see bogus data either.
 | AdGuard Home | published for MIPS (a blog post shows it running on an ER-6P); **not evaluated**: the release was not downloaded in this work |
 | Technitium DNS | a .NET application; .NET has no MIPS target (see the request in https://github.com/dotnet/runtime/issues/4234); not attempted |
 | Unbound alone with `local-zone` lists | not evaluated on the router (see above) |
-| Knot Resolver / PowerDNS Recursor | not packaged for the router's userland; a stretch build would be a project of its own |
+| Knot Resolver / PowerDNS Recursor | not packaged for the router's userland; a static build would be a project of its own (more dependencies than Unbound) |
 | Stock EdgeOS dnsmasq (2.85) as the blocker | works, but with the scan cost: 6.7 ms per unlisted query at 1.2 M entries; usable with a smaller list (under about 400,000 entries the cost is within 3 times of flat) |
 | A patched dnsmasq 2.91 (this project, 2026-12-10) | measured 0.2 ms per query at any size on the router; superseded by upstream's own fix before it was sent ([upstream/dnsmasq/README.md](../../upstream/dnsmasq/README.md)) |
 | Upstream dnsmasq with 9e457b1, static | **chosen**: same program, no local patch, upstream security fixes; one extra binary to rebuild when upstream releases |

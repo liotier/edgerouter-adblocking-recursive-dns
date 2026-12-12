@@ -1,7 +1,8 @@
-# Building the blocker binary
+# Building the binaries
 
 The blocker is **upstream dnsmasq, unmodified**, cross-compiled statically for the Octeon EdgeRouters. You
 can rebuild it bit for bit, which is how you check that the binary in a release corresponds to the source.
+Unbound is built the same way since 2026-12-12: [Unbound](#unbound), at the end.
 
 ## What is built
 
@@ -95,3 +96,37 @@ it has not been tried.
 - `build/dnsmasq/tests/equiv_test.py conf binA binB [extra.conf]`: whole-reply comparison of two native
   builds on the same list (used to compare 2.93, our archived patch, and master).
 - `bench/`: timing on the target ([bench/README.md](../../bench/README.md)).
+
+## Unbound
+
+`make unbound` (or `build/unbound/build-static.sh`) writes `localdns/dist/unbound-<version>-mips-static.tar.gz`
+and its `.sha256`: `bin/unbound`, `bin/unbound-checkconf` and `bin/drill` (the router has no `dig`), static,
+stripped, about 7 MB each, the licences, and a `VERSIONS` file. Same toolchain and target as the blocker, plus
+`perl` and `xz-utils`. About 90 s on four cores.
+
+- **Sources**: release tarballs pinned by SHA-256 in [`build/unbound/UPSTREAM`](../../build/unbound/UPSTREAM):
+  Unbound 1.26.3 (2026-12-09), ldns 1.9.2 (for drill), OpenSSL 3.5.10 (3.5 is the LTS branch, supported until
+  2030-04-08: [release strategy](https://openssl-library.org/policies/releasestrat/)), expat 2.11.0. Each pin
+  was set after checking the tarball's OpenPGP signature, and the signing keys against the projects' own
+  pages where they publish them; the file says which. No patches.
+- **Choices**: Unbound's built-in event loop (no libevent), no Python, DNSCrypt, DNS over HTTPS or QUIC,
+  systemd notification or GOST (DNSSEC algorithm 12, deprecated by RFC 8624: such zones validate as
+  insecure). OpenSSL without engines, modules, dynamic loading or command-line tool, and with an
+  `OPENSSLDIR` that does not exist on the router, so the router's own OpenSSL 1.1 configuration is never read.
+- **The built-in event loop** uses `select()`, which handles at most 1024 descriptors: the shipped
+  configuration therefore has `num-threads: 1` (with two threads, Unbound warns at each start and cuts its
+  outgoing ports to 477: seen under qemu).
+- **libatomic**: OpenSSL 3 uses 64-bit atomic operations, which 32-bit MIPS gets from GCC's libatomic; the
+  configure scripts put the libraries in an order where a static link misses them, so the script adds
+  libatomic's objects to `libcrypto.a` (allowed by the GCC Runtime Library Exception).
+- **Reproducibility**: `unbound -V` prints the configure line, and OpenSSL records its directories, so the
+  build directory is fixed (`/tmp/localdns-unbound-build`) and `SOURCE_DATE_EPOCH` is Unbound's release
+  day. Two builds in a row gave the same SHA-256 (2026-12-12); CI rebuilds and compares.
+- **Static glibc**: the link warns about `getpwnam`, `getaddrinfo` and others, which would need NSS modules
+  at run time. The configuration avoids them (`username: ""`, numeric addresses only); the qemu test
+  ([`tests/test-unbound-qemu.sh`](../../tests/test-unbound-qemu.sh)) runs Unbound as `nobody` in an emulated
+  root that holds the router's `compat` NSS configuration and no library at all.
+- **Licences**: BSD (Unbound, ldns), Apache-2.0 (OpenSSL), MIT (expat): no source archive is required; the
+  texts travel in the tarball. The glibc note above applies here as well.
+- **Untested here**: recursion and DNSSEC validation against the Internet (the build sandbox allows no
+  outbound DNS); that is the router's acceptance run.

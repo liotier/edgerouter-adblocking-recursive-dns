@@ -55,7 +55,11 @@ packaging first would mean packaging and verifying twice.
 
 10. **A current Unbound, static, from source**, with the dnsmasq toolchain (OpenSSL and expat built in, run as
     `nobody`, RFC 5011 trust-anchor tracking). Removes the 2018 code from the data path. Sandbox, then router.
-    (2026-12-11)
+    (2026-12-11) **Sandbox part done 2026-12-12** ([decision 0009](decisions/0009-static-unbound.md)): Unbound
+    1.26.3, OpenSSL 3.5.10, expat 2.11.0 and ldns 1.9.2's drill, built and reproduced, installed by the kit,
+    run under qemu as `nobody`; CI builds and tests it. Left: the router (it needs the tarball, so a
+    pre-release or `router-acceptance.sh --from DIR`; after the phase B soak), and RFC 5011 tracking (a
+    writable `auto-trust-anchor-file` seeded from the pinned DS, owned by `nobody`).
 11. **Move the dnsmasq pin to the 2.94 release** when it exists; rerun the benchmark. (2026-12-11)
 12. **Follow dnsmasq `--blocklist`** (Roman Valls Guimera, v2 in 2026q4/018659): 8 bytes per name and CNAME
     targets. Test if merged. (2026-12-11)
@@ -90,7 +94,7 @@ packaging first would mean packaging and verifying twice.
     `/etc/ubnt/last_time` or 2015-01-01 (same script) and, being early in boot, probably before the network is
     configured, so a maintainer script must need neither the network nor the right time. After item 10 (order
 above). Open question: which mechanism owns persistence (dpkg and firstboot for
-    the code, `/config` for state only, replacing the `post-config.d` link hook); Unbound's stretch libraries
-    stay private (installing `libssl1.1` and the others system-wide could replace EdgeOS's own); build with
+    the code, `/config` for state only, replacing the `post-config.d` link hook); with the static Unbound
+    (item 10) the package carries no library, so nothing can replace EdgeOS's own; build with
     `dpkg-deb -Zxz`, because stretch's dpkg 1.18 cannot read the zstd that Ubuntu's `dpkg-deb` writes by
     default. Neither design has yet been through a firmware upgrade. (2026-12-11)

@@ -1,5 +1,8 @@
 # 0004. Unbound 1.6.0 from Debian stretch packages
 
+**Superseded on 2026-12-12 by [0009](0009-static-unbound.md)** (a current Unbound, built static). Kept as the
+record of what v0.1.0 and v0.1.1 ship.
+
 **Context.** EdgeOS 3.0.1 is Debian 9 (stretch), 32-bit big-endian MIPS. Debian dropped big-endian MIPS
 after buster; stretch's `unbound` 1.6.0-3+deb9u2 (2018) is the newest package for this userland.
 

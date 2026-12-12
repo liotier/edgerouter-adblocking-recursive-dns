@@ -65,8 +65,9 @@ the release's, with the release's binary (the commit must record the same binary
 steps below are the same work by hand.
 
 1. Get the kit onto the router. From a workstation with a clone of the repository, after putting the
-   blocker binary into `localdns/dist/` (from the GitHub release [v0.1.1](https://github.com/liotier/edgerouter-adblocking-recursive-dns/releases/tag/v0.1.1), or `make binary`:
-   [building.md](building.md)):
+   blocker binary and the Unbound tarball into `localdns/dist/` (from a GitHub release, or `make binary` and
+   `make unbound`: [building.md](building.md); release [v0.1.1](https://github.com/liotier/edgerouter-adblocking-recursive-dns/releases/tag/v0.1.1)
+   predates the Unbound tarball: its kit installs Debian stretch's Unbound 1.6.0 instead):
 
    ```sh
    $ make check-binary
@@ -77,13 +78,13 @@ steps below are the same work by hand.
    `localdns/` is self-contained (installer, scripts, units, templates, `dist/`); `bench/` is for step 5.
 
 2. Install. If you ran the pilot, `--import-pilot` reuses its list, its source copies and your
-   `sources.conf`, so the blocker starts at once; `--debs-dir` reuses the downloaded packages. Without them
-   the installer downloads the pinned packages (checked against `unbound/SHA256SUMS`) and builds the list
-   in the background (about four minutes).
+   `sources.conf`, so the blocker starts at once. Without it the installer builds the list in the
+   background (about four minutes). It downloads nothing: the blocker and Unbound come from `dist/`, checked
+   against their `.sha256`.
 
    ```sh
    # cd /config/user-data/localdns-kit/localdns
-   # ./install/install.sh --import-pilot /config/user-data/blocker --debs-dir /config/user-data/unbound-pilot
+   # ./install/install.sh --import-pilot /config/user-data/blocker
    ```
 
    Read what it prints: it states which of your files it kept, what it created, and that the EdgeOS

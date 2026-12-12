@@ -56,8 +56,8 @@ read -r -a EXTRA_ARGS <<< "${ENGINE_ARGS:-}"
 
 # ---- 3. the build must reproduce the committed checksums, file for file
 shopt -s nullglob
-committed=("$WORK/repo/localdns/dist/"dnsmasq-*.sha256)
-[ ${#committed[@]} -ge 2 ] || die "expected the binary's and the source archive's .sha256 in localdns/dist/"
+committed=("$WORK/repo/localdns/dist/"*.sha256)
+[ ${#committed[@]} -ge 2 ] || die "expected at least the blocker's and its source archive's .sha256 in localdns/dist/"
 for f in "${committed[@]}"; do
   b=$(basename "$f")
   [ -f "$WORK/out/$b" ] || die "the build did not produce $b"
@@ -66,9 +66,9 @@ for f in "${committed[@]}"; do
   built:     $(cat "$WORK/out/$b")
 Nothing was published. Compare the toolchain versions printed above with docs/guide/building.md."
 done
-built=("$WORK/out/"dnsmasq-*.sha256)
+built=("$WORK/out/"*.sha256)
 [ ${#built[@]} -eq ${#committed[@]} ] || die "the build produced files that are not in localdns/dist/: $(ls "$WORK/out")"
-( cd "$WORK/out" && sha256sum -c dnsmasq-*.sha256 ) || die "the built files do not match their own checksums"
+( cd "$WORK/out" && sha256sum -c ./*.sha256 ) || die "the built files do not match their own checksums"
 ASSETS=()
 for f in "${built[@]}"; do ASSETS+=("${f%.sha256}" "$f"); done
 say "reproduced: every committed checksum matches the build"
@@ -92,5 +92,5 @@ gh release create "$TAG" --repo "$REPO" --target "$COMMIT" "${PRE[@]}" --title "
 say "downloading the published assets to check them"
 mkdir "$WORK/check"
 gh release download "$TAG" --repo "$REPO" -D "$WORK/check"
-( cd "$WORK/check" && sha256sum -c dnsmasq-*.sha256 ) || die "the published assets do not match their checksums"
+( cd "$WORK/check" && sha256sum -c ./*.sha256 ) || die "the published assets do not match their checksums"
 gh release view "$TAG" --repo "$REPO" --json url,isPrerelease --jq '"published: \(.url) (pre-release: \(.isPrerelease))"'

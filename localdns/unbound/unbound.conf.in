@@ -1,11 +1,11 @@
 # Unbound configuration for the router-local resolver. @HOME@ is replaced by the installer.
-# Tested with Debian stretch's unbound 1.6.0: as root on the router (pilot), as nobody under qemu with the
-# router's libraries (tests/test-unbound-qemu.sh). Loopback only, port 5335. See docs/guide/deployment.md.
+# For the kit's static Unbound (build/unbound/; 1.26.3 since 2026-12-12), tested as nobody under qemu with the
+# router's NSS configuration (tests/test-unbound-qemu.sh). Loopback only, port 5335. See docs/guide/deployment.md.
 server:
     directory: "@HOME@/var"
     username: ""
     chroot: ""
-    # No pid file: systemd tracks the process (-d). 1.6.0 accepts "" as "none" (daemon/unbound.c). A pid file
+    # No pid file: systemd tracks the process (-d). "" means none (daemon/unbound.c, 1.6.0 to 1.26.3). A pid file
     # in a directory that only exists while the unit runs makes unbound-checkconf fail beforehand
     # ("pidfile directory does not exist"): that stopped the first router install on 2026-12-11.
     pidfile: ""
@@ -16,7 +16,11 @@ server:
     do-ip4: yes
     do-ip6: no
     edns-buffer-size: 1232
-    num-threads: 2
+    # One thread: the static build uses Unbound's built-in event loop (select), which handles at most 1024
+    # descriptors per process; with the default 960 outgoing ports per thread, a second thread would make
+    # Unbound cut its ports at every start, with a warning. One busy household is far below one thread's
+    # capacity, and the blocker in front is single-threaded anyway.
+    num-threads: 1
     msg-cache-size: 16m
     rrset-cache-size: 32m
     key-cache-size: 4m
@@ -29,6 +33,7 @@ server:
     # root zone publishes a new KSK, a second DS line must be added here (docs/operations.md).
     trust-anchor: ". DS 38696 8 2 683D2D0ACB8C9B712A1948B27F741219298D0A450D612C483AF444A4C0FB2B16"
 
-# Debian's 1.6.0 defaults to a control socket on 127.0.0.1:8953 that needs keys we do not create.
+# Off, as upstream's default (util/config_file.c); written out because the kit creates no control keys and
+# ships no unbound-control.
 remote-control:
     control-enable: no

@@ -1,6 +1,7 @@
 # release assets, not source files (see localdns/dist/README.md)
 localdns/dist/dnsmasq-*-mips-static
 localdns/dist/dnsmasq-*-source.tar.gz
+localdns/dist/unbound-*-mips-static.tar.gz
 # editor debris
 *.swp
 *~
