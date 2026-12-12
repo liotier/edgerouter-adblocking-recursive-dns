@@ -1,6 +1,10 @@
-# Report draft: `--strict-order` drops the last server's SERVFAIL (not sent)
+# Report: `--strict-order` drops the last server's SERVFAIL
 
-**Status (2026-12-12): draft, for the owner to send to dnsmasq-discuss.** Nothing has been sent.
+**Status: sent by the owner on 2026-12-12 at 14:26 UTC, plain text, with `repro.py` attached:
+[2026q4/018677](https://lists.thekelleys.org.uk/pipermail/dnsmasq-discuss/2026q4/018677.html).** The text is the one below, without the signature line. The archive moved the
+attachment out of the message ("A non-text attachment was scrubbed") and links it as a separate file,
+[attachment.py](https://lists.thekelleys.org.uk/pipermail/dnsmasq-discuss/attachments/20261212/a8da77b1/attachment.py), byte-identical to [`repro.py`](repro.py) (same 2,067 bytes and SHA-256, checked
+2026-12-12). No answer yet.
 
 **What it reports.** With `--strict-order`, when the last upstream server answers SERVFAIL or REFUSED,
 dnsmasq sends the client nothing. Found on the router: the blocker (upstream master `8c43e4d`, run with
@@ -30,7 +34,7 @@ Closest:
 **Expect the answer "do not use strict-order".** The message says why this setup needs it: public fallbacks
 that must not see ordinary traffic.
 
-**How to send.** Plain text (hold Shift when clicking Write, or turn off HTML composition), text copied from
+**How it was to be sent.** Plain text (hold Shift when clicking Write, or turn off HTML composition), text copied from
 the file's **Raw** view on GitHub, not the rendered page ([tested-by-reply.md](../tested-by-reply.md) says what
 went wrong last time). Attach `repro.py`, or paste it after the message. Fill in the signature.
 

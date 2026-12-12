@@ -235,8 +235,8 @@ group to 65534 (superseded: section 7). Lesson: test a static binary against the
   `sigfail.verteiltesysteme.net` got no reply in three tries (15 s); `dig` through the front end timed out
   once, then got SERVFAIL from its second try, 5.0 s in all (its "Query time: 0 msec" is the last try's).
   REFUSED behaves the same, and a native x86-64 build of `8c43e4d` too. Not reported on dnsmasq-discuss
-  (2021q1 to 2026q4 checked on 2026-12-12); report drafted in
-  [upstream/dnsmasq/strict-order-servfail/](../../upstream/dnsmasq/strict-order-servfail/report.md).
+  (2021q1 to 2026q4 checked on 2026-12-12); reported the same day,
+  [2026q4/018677](https://lists.thekelleys.org.uk/pipermail/dnsmasq-discuss/2026q4/018677.html) ([draft and evidence](../../upstream/dnsmasq/strict-order-servfail/report.md)).
 - **Unbound 1.6.0-3+deb9u2 (stretch, mips) on the router.** Runs from the extracted packages with
   `LD_LIBRARY_PATH`, about 12 MB resident at rest. Validates DNSSEC (AD flag on signed names, SERVFAIL on a
   deliberately broken zone). Debian's 1.6.0 enables the remote-control socket by default and fails

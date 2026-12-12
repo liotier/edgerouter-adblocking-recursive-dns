@@ -116,8 +116,9 @@ unsupported algorithm, and answers. The fallbacks were not asked, since Unbound 
 report of it; the closest threads are about servers that do not respond (2023), SERVFAIL and EDNS options
 (2024, unanswered) and a duplicate query that advances under `strict-order` (2026-12-02, unanswered, same
 `old_src` logic). A self-contained reproduction (`upstream/dnsmasq/strict-order-servfail/repro.py`) shows it
-on a native x86-64 build of `8c43e4d` too, and REFUSED behaves the same. The report is drafted for the owner
-to send.
+on a native x86-64 build of `8c43e4d` too, and REFUSED behaves the same. The owner sent the report the same
+afternoon, in plain text from Mutt ([2026q4/018677](https://lists.thekelleys.org.uk/pipermail/dnsmasq-discuss/2026q4/018677.html)); the archive keeps the attached script as a
+linked file, identical to the repository's copy.
 
 **A current Unbound.** Upstream first: Unbound 1.26.3 had been released on 2026-12-09 with eleven CVE fixes,
 and master had nothing newer than the release notes; OpenSSL 3.5 is the LTS branch (to 2030-04-08). The four
