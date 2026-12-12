@@ -22,9 +22,8 @@ intact. The plain-text versions of both messages, which Thunderbird generated fr
 the lines are joined and rewrapped, each line ends with a space (format=flowed soft breaks,
 [RFC 3676](https://www.rfc-editor.org/rfc/rfc3676)), and a `|` stands exactly where each `<code>` tag opened
 or closed. The list keeps line breaks in other messages (the quoted lines of 018657, for example). So the
-layout was lost in the conversion at the sender, not by the list. Next time: copy from the file's "Raw" view
-on GitHub, not from the rendered page, and start the message in plain text (hold Shift while clicking Write
-or Reply, or turn off "Compose messages in HTML format" in the account's Composition settings) before pasting.
+layout was lost in the conversion at the sender, not by the list. Subscribers receive the HTML part as sent;
+only the archive shows the plain-text part (owner, 2026-12-12).
 
 ---
 
