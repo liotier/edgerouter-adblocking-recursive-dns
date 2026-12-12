@@ -110,3 +110,15 @@ That completed the router checks. **v0.1.1** was published the same day at 11:36
 `78ff0c0`; the workstation build reproduced both checksums), notes in
 [docs/releases/v0.1.1.md](../releases/v0.1.1.md). `localdns/` at the tag is identical to the kit the router
 already runs (`83aa402`), so nothing needs reinstalling.
+
+**Fifth run** (2026-12-12 12:55 CET, `--fetch-only`, the script fetched from the v0.1.1 tag): 7 PASS, but
+**the wrong kit**. The copy of the script at the tag defaults to `TAG=v0.1.0`: the default was moved to v0.1.1
+in `117f78a`, after the tag, and the session told the owner to fetch the tag's copy without naming the tag.
+The run therefore downloaded v0.1.0's kit (`091d45d`, the defective one) into
+`/config/user-data/localdns-kit/v0.1.0/kit`, replacing the `83aa402` kit that had been staged there. Nothing
+was installed: `--fetch-only` stops before `install.sh`, the running system lives in
+`/config/user-data/localdns/` (binaries, configuration, units copied from there to `/etc/systemd/system/`),
+and neither the units nor the boot hook read the kit directory (checked in `localdns/install/` and
+`localdns/systemd/`). The hazard was a later `install.sh` or `uninstall.sh` run by hand from that directory,
+as the guide's undo line says. Fixed: commands name `TAG=v0.1.1`; `release.sh` now refuses to publish a tag
+whose acceptance script defaults to another tag; the owner re-fetches v0.1.1 and deletes the v0.1.0 kit.

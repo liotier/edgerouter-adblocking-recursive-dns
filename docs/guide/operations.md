@@ -183,4 +183,7 @@ old `name-server` entries and delete the two `options`), then:
 # /config/user-data/localdns-kit/localdns/install/uninstall.sh --purge  # deletes the install root
 ```
 
+That is the kit copied by hand (deployment.md, phase A by hand). After `router-acceptance.sh` the kit is in
+`/config/user-data/localdns-kit/<tag>/kit/`: use the tag that was installed, never v0.1.0's kit.
+
 The uninstaller refuses to purge a directory that does not contain `bin/blocker-update.sh`.

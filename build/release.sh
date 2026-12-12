@@ -43,6 +43,9 @@ NOTES=$WORK/repo/docs/releases/$TAG.md
 [ -f "$NOTES" ] || die "no release notes for $TAG in the repository (docs/releases/$TAG.md)"
 TITLE=$(sed -n '1s/^# //p' "$NOTES"); [ -n "$TITLE" ] || die "$NOTES must start with '# <title>'"
 tail -n +2 "$NOTES" | sed '1{/^$/d}' > "$WORK/notes-body.md"
+# The owner fetches the acceptance script from the tag, so its default must be this tag (v0.1.1's was v0.1.0)
+grep -qxF "TAG=\${TAG:-$TAG}" "$WORK/repo/tests/router-acceptance.sh" \
+  || die "tests/router-acceptance.sh does not default to $TAG (TAG=\${TAG:-$TAG}): fix it in the commit to be tagged"
 say "commit $COMMIT"
 
 # ---- 2. build in a clean container (repository mounted read-only; outputs come back as a tar stream)

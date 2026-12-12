@@ -15,6 +15,9 @@ admin token). A session prepares; the owner publishes from a workstation with
 2. The notes in `docs/releases/<tag>.md`: first line `# <title>`, then the status (pre-release or not, and
    why), the assets with their SHA-256, the upstream commit and its signing key, how to verify, licences.
    [v0.1.1](releases/v0.1.1.md) is the model.
+3. `tests/router-acceptance.sh` defaults to the new tag (`TAG=${TAG:-<tag>}`) in the commit to be tagged:
+   the owner fetches the script from the tag, so its default is what runs. `release.sh` refuses otherwise.
+   v0.1.1 was published without this (2026-12-12): its script defaults to v0.1.0.
 
 ## 2. Published from a workstation (by the owner)
 
@@ -67,5 +70,7 @@ rebuilds, commits the new checksums with an explanation, and the release is atte
   self-test (2026-12-11) and a `--check-only` after the first unattended refresh (2026-12-12,
   [journal 05](journal/05-first-router-install.md)); `localdns/` at the tag is identical to the kit the router
   runs (`83aa402`). Links in `README.md`, `docs/guide/deployment.md` and `localdns/dist/README.md` now point
-  at v0.1.1, and `tests/router-acceptance.sh` defaults to it.
+  at v0.1.1, and `tests/router-acceptance.sh` defaults to it on the branch since `117f78a`, a commit after the
+  tag: **the script at the tag defaults to v0.1.0**, so every command for v0.1.1 names `TAG=v0.1.1` (found on
+  the router on 2026-12-12, [journal 05](journal/05-first-router-install.md), fifth run).
 - The release's links point at the tag, so they keep working after the branch is tidied into `main`.

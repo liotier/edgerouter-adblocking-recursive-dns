@@ -78,6 +78,11 @@ many of them by asking the obvious question.
   model proposes a command, the owner runs it, the output decides. The useless one was: the model explains.
 - **Environment noise spoils tests.** A workstation whose resolver had been replaced by Tailscale's MagicDNS
   gave misleading DNS results for an hour. Check `/etc/resolv.conf` of the test client first.
+- **A tag holds the files as they were, defaults included.** The acceptance script's default tag was moved
+  to v0.1.1 one commit after the v0.1.1 tag, so the tag's copy still defaulted to v0.1.0, and a command that
+  fetched it from the tag without naming the tag fetched the defective kit (journal 05, fifth run). Habit:
+  before giving a command that runs a tagged file, read that file at the tag; and make the release refuse
+  what the tag would get wrong (`release.sh` now checks this default).
 - **Ask for the output, not the summary.** Several conclusions were drawn from `grep`-filtered output that had
   removed the line that mattered.
 - **A plain-text draft needs sending instructions.** The Tested-by mail was drafted as plain text and said

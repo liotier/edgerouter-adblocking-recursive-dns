@@ -48,9 +48,14 @@ dropped SSH session does not stop it half-way:
 ```sh
 # mkdir -p /config/user-data/localdns-kit && cd /config/user-data/localdns-kit
 # curl -fsSLO https://raw.githubusercontent.com/liotier/edgerouter-adblocking-recursive-dns/v0.1.1/tests/router-acceptance.sh
-# nohup bash router-acceptance.sh > /config/user-data/localdns-kit/acceptance.out 2>&1 &
+# TAG=v0.1.1 nohup bash router-acceptance.sh > /config/user-data/localdns-kit/acceptance.out 2>&1 &
 # tail -f /config/user-data/localdns-kit/acceptance.out
 ```
+
+Always name the release with `TAG=`: the copy of the script at the v0.1.1 tag was written before that tag
+existed and defaults to v0.1.0, whose kit is defective (corrected 2026-12-12; from the next release on,
+`release.sh` refuses a tag whose script defaults to another one). The script keeps each release's files in
+`/config/user-data/localdns-kit/<tag>/`.
 
 It stops before changing anything if the clock is wrong, if ports 5301, 5335 or 5399 are held by something
 else (a pilot), or if the router's dnsmasq already forwards to the stack. `--fetch-only` downloads and
