@@ -131,7 +131,8 @@ set system analytics-handler send-analytics-report false
 set system crash-handler send-crash-report false
 set system domain-name liotier.net
 set system host-name kampala.liotier.net
-set system login user admin authentication
+set system login user admin authentication public-keys kitandara key AAAAC3NzaC1lZDI1NTE5AAAAINqPAFA2a+PCmNuF2LXcP0vg9UuCTbWOTgFhfftxGd6w
+set system login user admin authentication public-keys kitandara type ssh-ed25519
 set system login user admin full-name ''
 set system login user admin level admin
 set system ntp server 0.fr.pool.ntp.org

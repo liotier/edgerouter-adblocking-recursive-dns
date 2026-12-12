@@ -256,6 +256,10 @@ system {
     login {
         user admin {
             authentication {
+                public-keys kitandara {
+                    key AAAAC3NzaC1lZDI1NTE5AAAAINqPAFA2a+PCmNuF2LXcP0vg9UuCTbWOTgFhfftxGd6w
+                    type ssh-ed25519
+                }
             }
             full-name ""
             level admin
