@@ -33,7 +33,8 @@ packaging first would mean packaging and verifying twice.
    local DNS records (owner, 2026-12-12): nothing to move to the router before B2. (2026-12-10) Read on
    2026-12-12 (journal 06): the generated `/etc/dnsmasq.conf` has the three `server=` lines, `strict-order`
    and `no-resolv`; `vyatta-dns-forwarding.pl` writes the options after the servers and `no-resolv` last.
-   Open: whether `no-resolv` is still written with no `name-server` left (the condition around its line 172).
+   It is not: the generator writes `no-resolv` only for a `name-server`, `system`, `dhcp` or public source,
+   so B2 now adds `options no-resolv`. B0 is complete.
 
 ## Site configuration (République-ER6P-configuration)
 

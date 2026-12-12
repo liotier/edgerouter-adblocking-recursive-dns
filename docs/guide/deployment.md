@@ -200,14 +200,21 @@ from B0, in configuration mode:
 vbash# delete service dns forwarding name-server <each address shown by B0>
 vbash# set service dns forwarding options 'server=127.0.0.1#5301'
 vbash# set service dns forwarding options 'server=127.0.0.1#5335'
+vbash# set service dns forwarding options no-resolv
 vbash# commit
 ```
+
+**`no-resolv` must be an option of its own.** EdgeOS's generator (`/opt/vyatta/sbin/vyatta-dns-forwarding.pl`,
+EdgeOS 3.0.1, read on 2026-12-12) writes `no-resolv` only when a `name-server`, `system`, `dhcp` or public
+name-server source is configured; `options` lines do not count. With every `name-server` deleted and no such
+option, dnsmasq would fall back to its default `resolv-file`, `/etc/resolv.conf`, and forward to the servers
+listed there as well (on the ER-6P of this repository, the ISP box): past the blocker.
 
 **Do not `save`.** `commit` makes it live for now; the saved configuration is untouched, which is your
 safety net. The `commit` restarts the EdgeOS dnsmasq: expect a one second DNS blip.
 
-Then check the generated file: the two `server=127.0.0.1#...` lines must be there, in that order, and no
-other `server=` line (except `options strict-order`'s companions that B0 showed you).
+Then check the generated file: the two `server=127.0.0.1#...` lines must be there, in that order,
+`no-resolv` must be there, and no other `server=` line.
 
 ```sh
 # grep -n 'server=\|strict-order\|resolv' /etc/dnsmasq.conf
@@ -303,7 +310,7 @@ keeps running harmlessly on loopback.
 ## What a successful end state looks like
 
 - `systemctl is-active localdns-unbound localdns-blocker localdns-blocker-update.timer` prints three `active`.
-- The EdgeOS configuration has no `name-server` entry and two `options` lines (plus `strict-order`, cache
-  size and the rest, unchanged).
+- The EdgeOS configuration has no `name-server` entry and three new `options` lines, the two servers and
+  `no-resolv` (plus `strict-order`, the cache size and the rest, unchanged).
 - A listed name gives NXDOMAIN, an unlisted one gives NOERROR, through `192.168.1.1`.
 - The next morning, `var/last-run.log` shows a run at about 04:20 to 04:50.
