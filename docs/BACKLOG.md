@@ -87,13 +87,17 @@ packaging first would mean packaging and verifying twice.
     the next release. (2026-12-12)
 21. **The blocker never returns SERVFAIL** (findings section 6, measured in the sandbox 2026-12-12): upstream
     master under `strict-order` drops the SERVFAIL of its last server, so a failing name costs the client one
-    timeout. First time it on the router; then check the dnsmasq-discuss archive (2021q3 onwards: the code is
+    timeout (on the router: 5.0 s with `dig`, measured 2026-12-12). Next: check the dnsmasq-discuss archive (2021q3 onwards: the code is
     from 2561f9f) and draft a report in `upstream/` if it is not known. A local patch only if upstream
     declines (policy: [upstream/README.md](../upstream/README.md)). (2026-12-12)
-22. **Logs on EdgeOS**: no systemd journal, and the site's syslog keeps `notice` and above, so the daemons'
-    `info` lines (start-up, statistics) are lost. Correct the guides' and `router-acceptance.sh`'s
-    `journalctl` lines once confirmed; per-server counters are readable without logs (`servers.bind`, class
-    CHAOS). (2026-12-12)
+22. ~~**Logs on EdgeOS**~~ Done 2026-12-12: no systemd journal, rsyslog keeps `*.notice;local7.debug`; the
+    guides and `router-acceptance.sh` no longer rely on `journalctl`; counters through `servers.bind`.
+    Open: whether to keep the daemons' `info` lines (an EdgeOS `system syslog file` rule), owner's choice.
+23. **Which names Unbound fails on and a fallback answers.** In the first hours after B1 (2026-12-12), DNS4EU
+    answered 4 queries that Unbound had failed. Candidates: zones served only over IPv6 (`do-ip6: no`), the
+    age of 1.6.0, the path through the CGNAT. Unbound 1.26.3 has `log-servfail: yes`, which logs each
+    SERVFAIL with its reason at error level, so into `/var/log/messages` (`doc/unbound.conf.rst`): add it with
+    the 1.26.3 step, and compare the counters before and after each of the steps 10 and 19. (2026-12-12)
 
 ## Later
 

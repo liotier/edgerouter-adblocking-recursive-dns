@@ -55,6 +55,8 @@ upstream had fixed twelve days earlier. Prefer configuration to patches. Policy 
 
 - Debian 9.13 userland, glibc 2.24, **32-bit big-endian o32 MIPS** on a 64-bit kernel (`uname -m` says
   `mips64`; `dpkg --print-architecture` says `mips`), systemd 232, BusyBox 1.27.2.
+- No systemd journal; rsyslog keeps `*.notice;local7.debug` in `/var/log/messages`, so `info` lines are lost
+  (read 2026-12-12). The blocker's per-server counters: `drill -p 5301 servers.bind @127.0.0.1 TXT CH`.
 - Missing or limited: no `dig` (use the `drill` wrapper in `/config/user-data/localdns/bin/`), no `timeout`,
   BusyBox `sha256sum` has no `--ignore-missing`, no memory cgroup (use `LimitAS`).
 - `/etc/nsswitch.conf` is `compat`: a static glibc binary cannot resolve user names (use `--user= --group=` and
@@ -68,7 +70,7 @@ upstream had fixed twelve days earlier. Prefer configuration to patches. Policy 
 - The EdgeOS dnsmasq reports 2.85, but its package is `2.90-2+t5862402.er.3.0.1` (Debian's 2.90 rebuilt by
   Ubiquiti; read 2026-12-12). Measured: `strict-order` falls through only on client retry, and on SERVFAIL only
   for clients without EDNS. Upstream master under `strict-order` sends no reply at all when its last server
-  answers SERVFAIL (sandbox, 2026-12-12): the blocker does this.
+  answers SERVFAIL (sandbox and router, 2026-12-12): the blocker does this.
 
 ## Commands
 

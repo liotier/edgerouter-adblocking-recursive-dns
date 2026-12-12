@@ -88,7 +88,14 @@ lines at the bottom of `sources.conf`. Details and sizes: [blocklists.md](blockl
 - `bin/localdns-selftest.sh` (set `FRONT=192.168.1.1` to include the router's front end): end-to-end checks
   with a pass or fail per line; exit status is the number of failures. Suitable for a scheduled task that
   mails or logs on failure.
-- `journalctl -u localdns-unbound -u localdns-blocker -u localdns-blocker-update`.
+- Logs. EdgeOS 3.0.1 keeps no systemd journal (`journalctl`: "No journal files were found"), and its rsyslog
+  writes `*.notice;local7.debug` to `/var/log/messages` (read 2026-12-12; this line said `journalctl` before).
+  So the daemons' warnings and errors are in `/var/log/messages` (`grep -E 'unbound|dnsmasq'`), but their
+  `info` lines (start-up, `SIGUSR1` statistics, Unbound at `verbosity: 1`) are lost; `systemctl status` gives
+  states and exit codes only. The refresh keeps its own log, `var/last-run.log` (shown by
+  `localdns-status.sh`).
+- The blocker's counters per upstream, without any log: `bin/drill -p 5301 servers.bind @127.0.0.1 TXT CH`
+  (address, queries sent, failed; reset when the blocker restarts, so at each refresh).
 - Router-side upstream statistics: `kill -USR1 $(cat /run/dnsmasq/dnsmasq.pid)`, then the end of
   `/var/log/dnsmasq.log`, where the EdgeOS dnsmasq logs (its generated file sets `log-facility=`; corrected
   2026-12-12, this line said `/var/log/messages`).

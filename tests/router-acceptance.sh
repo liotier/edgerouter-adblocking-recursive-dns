@@ -70,6 +70,12 @@ bad()  { printf 'FAIL  %s\n' "$*"; nfail=$((nfail+1)); }
 info() { printf 'INFO  %s\n' "$*"; }
 step() { printf '\n== %s   [%s]\n' "$*" "$(date '+%F %T')"; }
 indent() { sed 's/^/      /'; }
+# EdgeOS keeps no systemd journal, and its syslog writes only notice and above to /var/log/messages
+# (rsyslog: "*.notice;local7.debug"; read 2026-12-12): show unit states and the daemons' recent warnings.
+unit_diag() {
+  systemctl status --no-pager "$@" 2>/dev/null | head -n 15
+  grep -E 'unbound|dnsmasq' /var/log/messages 2>/dev/null | tail -n 15
+}
 abort() { bad "$*"; printf '\nSTOPPED: %s\n' "$*"; summary; exit 1; }
 
 # PATTERN (extended regex on the command name) -> "pid user command line", one line per process
@@ -285,7 +291,7 @@ main() {
       pass "install.sh completed"
       echo "$KIT_COMMIT, installed $(date '+%F %T')" > "$WORK/installed-kit"
     else
-      journalctl -u localdns-unbound -u localdns-blocker -n 30 --no-pager 2>/dev/null | indent
+      unit_diag localdns-unbound localdns-blocker | indent
       abort "install.sh failed (its last lines above say why)"
     fi
   fi
@@ -319,7 +325,7 @@ main() {
   for u in localdns-unbound localdns-blocker; do
     st=$(systemctl is-active "$u" 2>/dev/null)
     if [ "$st" != active ]; then
-      bad "$u is ${st:-unknown}"; journalctl -u "$u" -n 20 --no-pager 2>/dev/null | indent; continue
+      bad "$u is ${st:-unknown}"; unit_diag "$u" | indent; continue
     fi
     pid=$(unit_pid "$u"); ids=$(ids_of "$pid")
     if [ "$ids" = "65534 65534 65534 65534 / 65534 65534 65534 65534" ]; then

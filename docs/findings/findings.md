@@ -231,7 +231,10 @@ group to 65534 (superseded: section 7). Lesson: test a static binary against the
   ("Fix confusion in DNS retries and --strict-order", 2021-09-27); master had nothing newer on 2026-12-12.
   Consequence: the blocker, which runs with `strict-order`, has never returned SERVFAIL. A name Unbound
   cannot answer (and, with fallbacks, that none of them can) costs the client one timeout, then the front
-  end's retry goes to Unbound directly. Not yet checked against the mailing list.
+  end's retry goes to Unbound directly. On the router (2026-12-12): `drill` to the blocker for
+  `sigfail.verteiltesysteme.net` got no reply in three tries (15 s); `dig` through the front end timed out
+  once, then got SERVFAIL from its second try, 5.0 s in all (its "Query time: 0 msec" is the last try's).
+  Not yet checked against the mailing list.
 - **Unbound 1.6.0-3+deb9u2 (stretch, mips) on the router.** Runs from the extracted packages with
   `LD_LIBRARY_PATH`, about 12 MB resident at rest. Validates DNSSEC (AD flag on signed names, SERVFAIL on a
   deliberately broken zone). Debian's 1.6.0 enables the remote-control socket by default and fails

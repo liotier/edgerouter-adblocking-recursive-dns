@@ -79,13 +79,24 @@ a stale version string. The documents that said "2.85" as a version were correct
 behaviour stands. Next, logs: `/etc/systemd/journald.conf` holds only `[Journal]`, and neither
 `/run/log/journal` nor `/var/log/journal` exists; the blocker's start-up lines and its `SIGUSR1` statistics
 are not in `/var/log/messages` either. The site's syslog keeps `facility all level notice`, and dnsmasq logs
-those lines at `info` (inferred cause, to confirm). Last, a query from kitandara for
+those lines at `info` (confirmed below). Last, a query from kitandara for
 `sigfail.verteiltesysteme.net` returned SERVFAIL with "Query time: 0 msec", too fast for a chain that should
 have asked three public resolvers. A sandbox test explained it (findings, section 6): upstream master under
 `strict-order` sends no reply when its last server answers SERVFAIL. The blocker has run with `strict-order`
 since v0.1.0, so it has never returned SERVFAIL; the client's retry, through the front end, reached Unbound
-directly, and `dig` prints the time of its last try only (inferred; to be timed). The 2 "retried" queries of
+directly, and `dig` prints the time of its last try only (confirmed below). The 2 "retried" queries of
 B3 may be such names rather than slow recursions.
+
+**Measured on the router, the same afternoon.** `time dig` from kitandara: one "timed out", then SERVFAIL, 5.0 s
+in all. `drill` to the blocker alone: no reply to any of three tries, 15 s, twice. The blocker's counters,
+read with a CHAOS query (`servers.bind`, no log needed), since the B1 restart: Unbound 892 queries, 13
+failed; DNS4EU over IPv6 13 queries, 9 failed; DNS4EU over IPv4 9 and 9; Cloudflare 9 and 9. So every
+SERVFAIL from Unbound went to the first fallback, which answered 4 of them: real names from the LAN, since
+DNS4EU rejects the test name. Up to 8 of the 9 that failed everywhere were the tests above (two `dig`, two
+`drill` runs of three tries). `systemd-journald` is active but stores nothing, and
+`/etc/rsyslog.d/vyatta-log.conf` holds `*.notice;local7.debug -/var/log/messages`: `info` lines are dropped.
+The guides and `router-acceptance.sh` no longer rely on `journalctl`. Which names Unbound failed on is not
+known (no query log); Unbound 1.26.3's `log-servfail` would say, at error level (backlog item 23).
 
 **A current Unbound.** Upstream first: Unbound 1.26.3 had been released on 2026-12-09 with eleven CVE fixes,
 and master had nothing newer than the release notes; OpenSSL 3.5 is the LTS branch (to 2030-04-08). The four
