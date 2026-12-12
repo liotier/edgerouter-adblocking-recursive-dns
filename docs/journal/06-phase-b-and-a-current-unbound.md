@@ -70,9 +70,22 @@ SERVFAIL for a client without EDNS, so the 2 queries to Unbound are the blocker'
 line has upstream's 2.88 format (commit `a2ee242`, 2022-09-15; 2.85 printed "retried or failed"), so
 Ubiquiti's "2.85" carries later code. If it counts as 2.88 does (`src/forward.c`), "retried" is a client's
 resend and "failed" an internal re-send after SERVFAIL or REFUSED: "failed 0" then says the 2 were client
-retries, likely cold-cache recursions that outlasted a one-second client timeout (inferred). Such a retry
-bypasses the blocker, which matters little for blocking (a listed name is answered at once and never
-retried) but is a number to follow during the soak. The soak (B4) started then.
+retries. Such a retry bypasses the blocker, which matters little for blocking (a listed name is answered at
+once and never retried) but is a number to follow during the soak. The soak (B4) started then.
+
+**The front end is Debian's 2.90, and the blocker never returns SERVFAIL.** `dnsmasq --version` says 2.85
+(copyright 2000-2024), `dpkg -l` says `dnsmasq-base 2.90-2+t5862402.er.3.0.1`: a rebuild of Debian's 2.90 with
+a stale version string. The documents that said "2.85" as a version were corrected in place; the measured
+behaviour stands. Next, logs: `/etc/systemd/journald.conf` holds only `[Journal]`, and neither
+`/run/log/journal` nor `/var/log/journal` exists; the blocker's start-up lines and its `SIGUSR1` statistics
+are not in `/var/log/messages` either. The site's syslog keeps `facility all level notice`, and dnsmasq logs
+those lines at `info` (inferred cause, to confirm). Last, a query from kitandara for
+`sigfail.verteiltesysteme.net` returned SERVFAIL with "Query time: 0 msec", too fast for a chain that should
+have asked three public resolvers. A sandbox test explained it (findings, section 6): upstream master under
+`strict-order` sends no reply when its last server answers SERVFAIL. The blocker has run with `strict-order`
+since v0.1.0, so it has never returned SERVFAIL; the client's retry, through the front end, reached Unbound
+directly, and `dig` prints the time of its last try only (inferred; to be timed). The 2 "retried" queries of
+B3 may be such names rather than slow recursions.
 
 **A current Unbound.** Upstream first: Unbound 1.26.3 had been released on 2026-12-09 with eleven CVE fixes,
 and master had nothing newer than the release notes; OpenSSL 3.5 is the LTS branch (to 2030-04-08). The four

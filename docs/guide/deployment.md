@@ -243,9 +243,12 @@ $ time dig @192.168.1.1 www.wikipedia.org +short                    # first, unc
 (`doubleclick.net` is on the default lists; any name you know to be listed will do.) A blocked name now
 answers NXDOMAIN, where the Pi-hole answered `0.0.0.0`: clients treat both as a failure to connect.
 Through the EdgeOS dnsmasq the `ad` bit is not passed to clients; validation happens in Unbound
-regardless. For bogus DNSSEC data the stock 2.85 front end may send **no reply** rather than SERVFAIL for
-clients that do not use EDNS ([findings.md](../findings/findings.md), section 6): the client times out. That is a known
-dnsmasq 2.85 behaviour, not a fault of the stack.
+regardless. A name Unbound answers with SERVFAIL (bogus DNSSEC, a broken delegation) fails **late**, not at
+once: under `strict-order` the blocker sends no reply when its last server fails (upstream behaviour,
+[findings.md](../findings/findings.md), section 6), so the client times out once (1 to 5 s, by system) and its
+retry goes through the front end to Unbound directly (the blocker's part measured in the sandbox; the delay on
+the router: to be timed); a client without EDNS may get no reply at all. `dig`
+then shows SERVFAIL with the query time of its last try only: time the whole command.
 
 On the router:
 

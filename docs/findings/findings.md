@@ -31,7 +31,7 @@ reproduce it, is in [methodology.md](methodology.md).
    privilege drop aborts on a router whose `nsswitch.conf` says `compat`. A second patch accepted numeric
    user and group ids; *superseded* by `--user= --group=` (both empty: no lookup at all) with systemd
    starting the daemon as `nobody` (section 7).
-6. Side findings: dnsmasq 2.85 under `strict-order` retries a SERVFAIL on the next server at once for
+6. Side findings: the EdgeOS dnsmasq ("2.85", 2.90 code) under `strict-order` retries a SERVFAIL on the next server at once for
    clients that send no EDNS OPT, and sends the client nothing when the last server fails; Unbound 1.6.0
    from Debian stretch runs in about 12 MB on the router and validates DNSSEC.
 7. **Check upstream's master before writing a fix.** The scan had been reported and fixed upstream twelve days
@@ -47,7 +47,7 @@ reproduce it, is in [methodology.md](methodology.md).
 | Router | Ubiquiti EdgeRouter 6P, Cavium Octeon III, 4 cores at 1 GHz, 973 MB RAM (about 840 MB available), no swap, 4 GB eMMC |
 | Firmware | EdgeOS 3.0.1: Debian 9.13 (stretch) userland, glibc 2.24, systemd 232, BusyBox 1.27.2, mawk, no `dig`, no `timeout` |
 | Kernel / userland | 64-bit mips64 kernel, 32-bit big-endian o32 MIPS32r2 userland; no memory cgroup controller |
-| Router's dnsmasq | stock EdgeOS build, reports 2.85 |
+| Router's dnsmasq | stock EdgeOS build, reports 2.85; its package is `2.90-2+t5862402.er.3.0.1`, Debian's 2.90 rebuilt by Ubiquiti (read 2026-12-12; copyright 2024 and the 2.88-style statistics agree). "2.85" in this repository names that build |
 | Built from source | dnsmasq 2.91 (release tarball, signature verified), static, cross-compiled with gcc 12.4 and glibc 2.39 |
 | Sandbox | x86-64 Linux VM, 2 cores; native builds, and qemu-user for the MIPS binaries |
 | Test list | 1,204,481 distinct names exported from a household Pi-hole's adlists (private, not in this repository; `bench/` scripts take any list); 1,172,282 entries after the builder drops names covered by a listed parent |
@@ -212,13 +212,26 @@ group to 65534 (superseded: section 7). Lesson: test a static binary against the
 
 ## 6. Side findings
 
-- **dnsmasq 2.85, `strict-order`, SERVFAIL.** Observed on the wire (tcpdump on the router, 2026-12-03):
+- **The EdgeOS dnsmasq ("2.85", 2.90 code), `strict-order`, SERVFAIL.** Observed on the wire (tcpdump on the router, 2026-12-03):
   with no EDNS OPT in the exchange, a SERVFAIL from server 1 is retried on server 2 within 0.3 ms, with the
   same query id and source port; with an OPT present the SERVFAIL is relayed to the client. After the last
   server fails the client gets no reply at all. Consequences for this design: a DNSSEC-bogus name makes
   the client wait for its own timeout instead of receiving SERVFAIL, and public fallbacks, if configured,
   receive such names. Newer dnsmasq retries on SERVFAIL and REFUSED in general (see the thread
   linked in the archived [dnsmasq-discuss-post.md](../../upstream/dnsmasq/archive/2026-12-lookup-domain-next-diff/dnsmasq-discuss-post.md)).
+- **Upstream master `8c43e4d`, `strict-order`, SERVFAIL from the last server: no reply.** Measured in the
+  sandbox (2026-12-12; the blocker's MIPS build under qemu, its command-line options, fake upstreams that
+  answer SERVFAIL or an A record, `drill` with and without EDNS): with `strict-order` and one server answering
+  SERVFAIL, the client got no reply to any of its three tries, with or without EDNS; with two such servers,
+  the same; without `strict-order`, SERVFAIL came back in 5 to 8 ms. A SERVFAIL followed by a server that
+  answers is handled as intended (the answer comes back, both with and without EDNS). In the code
+  (`src/forward.c`): `reply_query` re-sends a SERVFAIL through `forward_query` with no client socket
+  (`udpfd == -1`); at the last server, `strict-order` jumps to `reply`, which sends only `if (udpfd != -1)`
+  (lines 1276-1283, 494-512 and 589-590 at `8c43e4d`). That code dates from 2561f9f
+  ("Fix confusion in DNS retries and --strict-order", 2021-09-27); master had nothing newer on 2026-12-12.
+  Consequence: the blocker, which runs with `strict-order`, has never returned SERVFAIL. A name Unbound
+  cannot answer (and, with fallbacks, that none of them can) costs the client one timeout, then the front
+  end's retry goes to Unbound directly. Not yet checked against the mailing list.
 - **Unbound 1.6.0-3+deb9u2 (stretch, mips) on the router.** Runs from the extracted packages with
   `LD_LIBRARY_PATH`, about 12 MB resident at rest. Validates DNSSEC (AD flag on signed names, SERVFAIL on a
   deliberately broken zone). Debian's 1.6.0 enables the remote-control socket by default and fails

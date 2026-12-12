@@ -67,13 +67,13 @@ What the configuration files do not say. Facts are dated; "measured" means seen 
 
 ## DNS, as of 2026-12-11
 
-- Front end: the router's dnsmasq (EdgeOS, 2.85): `cache-size 10000`, `listen-on eth0`, `strict-order`, servers
+- Front end: the router's dnsmasq (EdgeOS; it reports 2.85, its package is `2.90-2+t5862402.er.3.0.1`): `cache-size 10000`, `listen-on eth0`, `strict-order`, servers
   in order: `192.168.1.3` (Pi-hole, which forwards to DNS4EU "protective + ad blocking" `86.54.11.13` and
   `86.54.11.213`), then `1.1.1.1`, then `86.54.11.100` (DNS4EU unfiltered).
 - History: Quad9 was the fallback until 2026-11-24, when Quad9 stopped answering French addresses rather
   than apply a court-ordered block. UncensoredDNS (`91.239.100.100`) then stopped answering from here, and
   FDN was unreachable (2026-12-03); hence Cloudflare and DNS4EU.
-- Measured behaviour of dnsmasq 2.85 under `strict-order`: it moves to the next server only when the
+- Measured behaviour of the EdgeOS dnsmasq under `strict-order`: it moves to the next server only when the
   client retries (a single-try client fails while the first server is down), and immediately on a
   SERVFAIL only for clients that send no EDNS; after the last server fails, the client gets no reply.
   Consequence observed: DNSSEC-bogus test names leak to `1.1.1.1` (seen on dnscheck.tools).

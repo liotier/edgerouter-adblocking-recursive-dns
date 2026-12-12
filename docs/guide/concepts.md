@@ -67,7 +67,7 @@ The rule here: **blocking may degrade, resolution may not.**
 - Bound memory: a process with a million entries can grow; on a router without memory cgroups an
   address-space limit (`LimitAS`) makes it die instead of taking the router down.
 
-**How "first, then second" really works in dnsmasq.** With `strict-order`, dnsmasq 2.85 tries servers in
+**How "first, then second" really works in dnsmasq.** With `strict-order`, the EdgeOS dnsmasq (it reports 2.85; 2.90 code) tries servers in
 order but does not retry by itself: it moves to the next server when the **client** retries (a client that
 tries once fails), and at once on a SERVFAIL only when the client sent no EDNS option. After the last server
 fails, the client gets no reply at all. Newer versions retry more eagerly. Know your version's behaviour

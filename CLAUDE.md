@@ -65,8 +65,10 @@ upstream had fixed twelve days earlier. Prefer configuration to patches. Policy 
   which shutdown and a daily cron job (06:25) rewrite (read 2026-12-11): a clean reboot starts about a minute
   behind, a power cut up to a day, a reset in 2015. Unbound tolerates up to 24 h of skew for long-lived
   signatures; beyond that, DNSSEC validation waits for NTP.
-- The EdgeOS dnsmasq is 2.85: `strict-order` falls through only on client retry, and on SERVFAIL only for
-  clients without EDNS.
+- The EdgeOS dnsmasq reports 2.85, but its package is `2.90-2+t5862402.er.3.0.1` (Debian's 2.90 rebuilt by
+  Ubiquiti; read 2026-12-12). Measured: `strict-order` falls through only on client retry, and on SERVFAIL only
+  for clients without EDNS. Upstream master under `strict-order` sends no reply at all when its last server
+  answers SERVFAIL (sandbox, 2026-12-12): the blocker does this.
 
 ## Commands
 

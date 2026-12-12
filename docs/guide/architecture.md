@@ -16,7 +16,7 @@ LAN clients (DHCP hands out only the router as DNS)
       |  udp/tcp 53
       v
 +--------------------------------------------------------------+
-| EdgeOS dnsmasq (stock 2.85, unchanged)   192.168.1.1:53      |
+| EdgeOS dnsmasq (stock 2.90, unchanged)   192.168.1.1:53      |
 |   DHCP, local names, cache (10,000 entries), strict-order    |
 |   server=127.0.0.1#5301   (1st)                              |
 |   server=127.0.0.1#5335   (2nd)                              |

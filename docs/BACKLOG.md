@@ -85,6 +85,15 @@ packaging first would mean packaging and verifying twice.
     French addresses since 2026-11-24 (journal 02), and the comment should give the order rule of journal 06
     (a fallback on a path Unbound does not use first; a silent server is passed only on client retry). With
     the next release. (2026-12-12)
+21. **The blocker never returns SERVFAIL** (findings section 6, measured in the sandbox 2026-12-12): upstream
+    master under `strict-order` drops the SERVFAIL of its last server, so a failing name costs the client one
+    timeout. First time it on the router; then check the dnsmasq-discuss archive (2021q3 onwards: the code is
+    from 2561f9f) and draft a report in `upstream/` if it is not known. A local patch only if upstream
+    declines (policy: [upstream/README.md](../upstream/README.md)). (2026-12-12)
+22. **Logs on EdgeOS**: no systemd journal, and the site's syslog keeps `notice` and above, so the daemons'
+    `info` lines (start-up, statistics) are lost. Correct the guides' and `router-acceptance.sh`'s
+    `journalctl` lines once confirmed; per-server counters are readable without logs (`servers.bind`, class
+    CHAOS). (2026-12-12)
 
 ## Later
 
