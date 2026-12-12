@@ -3,6 +3,12 @@
 Ordered by what blocks what. "Router" means the owner runs it; "sandbox" means it can be done from a
 repository session. Dates are when the item was written.
 
+**Order agreed with the owner (2026-12-12):** the SSH key (item 5), phase B without the Pi-hole (item 4 and
+the runbook), a current static Unbound (item 10), then one `.deb` holding the blocker and Unbound (item 18),
+verified on the router, then release, cleanup and the merge into `main`. Unbound comes before the package
+because a static Unbound replaces the installer's largest part (assembling stretch's 1.6.0 from `.deb` files):
+packaging first would mean packaging and verifying twice.
+
 ## Before wiring the stack into the router (runbook phase B)
 
 1. ~~**Router: benchmark the upstream binary**~~ Done 2026-12-11: 160 to 230 µs per unlisted query at every
@@ -23,7 +29,8 @@ repository session. Dates are when the item was written.
    the router); keeping the public fallback in `blocker.conf` is now a choice on its own merits (answers
    during an Unbound outage, against queries sent to a public resolver), the owner's. Optional: `date`
    right after the next real reboot. (2026-12-11)
-4. **Router: runbook step B0** (how EdgeOS writes the `options` lines). (2026-12-10)
+4. **Router: runbook step B0** (how EdgeOS writes the `options` lines). The Pi-hole (192.168.1.3) holds no
+   local DNS records (owner, 2026-12-12): nothing to move to the router before B2. (2026-12-10)
 
 ## Site configuration (République-ER6P-configuration)
 
@@ -81,8 +88,9 @@ repository session. Dates are when the item was written.
     consistent with its being written while the clock held its 2015 default, not proof. A firmware upgrade
     replaces `/etc`, so the block runs once per installed image (inferred). It runs with the clock at
     `/etc/ubnt/last_time` or 2015-01-01 (same script) and, being early in boot, probably before the network is
-    configured, so a maintainer script must need neither the network nor the right time. Open question: which mechanism owns persistence (dpkg and firstboot for
+    configured, so a maintainer script must need neither the network nor the right time. After item 10 (order
+above). Open question: which mechanism owns persistence (dpkg and firstboot for
     the code, `/config` for state only, replacing the `post-config.d` link hook); Unbound's stretch libraries
     stay private (installing `libssl1.1` and the others system-wide could replace EdgeOS's own); build with
     `dpkg-deb -Zxz`, because stretch's dpkg 1.18 cannot read the zstd that Ubuntu's `dpkg-deb` writes by
-    default. Neither design has yet been through a firmware upgrade. After phase B. (2026-12-11)
+    default. Neither design has yet been through a firmware upgrade. (2026-12-11)
