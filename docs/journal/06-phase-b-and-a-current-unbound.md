@@ -49,7 +49,11 @@ and same /64 as the first, so no second route. Measured from the router before t
 has a global SLAAC address in the box's /64 and a default route learnt from the box's advertisements; DNS4EU
 answers over both families; it returns SERVFAIL for `sigfail.verteiltesysteme.net`, so it validates DNSSEC
 (its page does not say so); it answers a name on its own list with `0.0.0.0`, NOERROR, TTL 1 s, where the
-blocker answers NXDOMAIN. The three-line edit passed the blocker build's `--test` under qemu.
+blocker answers NXDOMAIN. The three-line edit passed the blocker build's `--test` under qemu. Cloudflare over
+IPv6 answered too and returned SERVFAIL for the broken name. Applied the same day (backup
+`etc/blocker.conf.before-b1`); after the restart the self-test passed every check, with 1,174,582 list
+entries, the blocker at 54 MB resident (59 MB peak) and Unbound at 11 MB. The self-test does not exercise the
+fallbacks; the blocker's start-up log lists the servers it read.
 
 **A current Unbound.** Upstream first: Unbound 1.26.3 had been released on 2026-12-09 with eleven CVE fixes,
 and master had nothing newer than the release notes; OpenSSL 3.5 is the LTS branch (to 2030-04-08). The four
