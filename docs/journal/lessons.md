@@ -83,6 +83,11 @@ many of them by asking the obvious question.
   fetched it from the tag without naming the tag fetched the defective kit (journal 05, fifth run). Habit:
   before giving a command that runs a tagged file, read that file at the tag; and make the release refuse
   what the tag would get wrong (`release.sh` now checks this default).
+- **Reproducible means on another machine.** The static Unbound gave the same SHA-256 twice in the
+  sandbox and a different one in CI, with the same toolchain: GitHub's runners have `flex`, which made
+  Unbound's Makefile regenerate its parser (journal 06). Habit: count a build as reproducible only once a
+  second, differently provisioned host (CI, the release container) has matched it, and pin or disable every
+  host tool that a build may call opportunistically.
 - **Ask for the output, not the summary.** Several conclusions were drawn from `grep`-filtered output that had
   removed the line that mattered.
 - **A plain-text draft needs sending instructions.** The Tested-by mail was drafted as plain text and said
