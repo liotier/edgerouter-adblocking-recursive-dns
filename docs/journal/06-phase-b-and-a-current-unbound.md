@@ -56,3 +56,9 @@ The kit follows: the installer unpacks the tarball under `unbound/<name>/`, poin
 restarts Unbound (a plain `start` would have left an upgraded router on the old binary), and removes the
 v0.1.x tree only once the new Unbound runs. The qemu test, CI, `release.sh`, the acceptance script and the
 guides follow. Decision [0009](../decisions/0009-static-unbound.md) supersedes 0004.
+
+**Order on the router.** The session proposed installing 1.26.3 before B2, so that the phase B soak would run
+on the components to be packaged. The owner kept the steps apart: wire the LAN first with the 1.6.0 that
+passed acceptance, observe, then change Unbound under real traffic and observe again. Before B2 the stack
+carries no LAN traffic, so an Unbound change could only be judged by the self-test, and any difference that
+shows only under real queries would surface after B2, mixed with the wiring's effects.
