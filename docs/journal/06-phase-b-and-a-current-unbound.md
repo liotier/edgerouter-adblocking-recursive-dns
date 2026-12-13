@@ -136,6 +136,12 @@ benchmark scripts, the static build's abort of journal 03. The "dnsmasq.service:
 code=exited status=3" lines appear at every forwarding commit, on 2 and 3 December too, before this project
 touched the front end; the new instance runs (its pid has not changed since the B2 commit).
 
+**The owner's priorities.** Asked about that cost (138 failing names shown to DNS4EU, 86 to Cloudflare), the
+owner answered that it is negligible: the priorities are availability, malware blocking and ad blocking, in
+that order, and privacy is only "nice to have"; DNS being down until the stack has started after a reboot is
+"par for the course at this price point". Recorded in the [site notes](../../République-ER6P-configuration/NOTES.md).
+Next reading: 2026-12-15 in the evening, then phase C.
+
 **A current Unbound.** Upstream first: Unbound 1.26.3 had been released on 2026-12-09 with eleven CVE fixes,
 and master had nothing newer than the release notes; OpenSSL 3.5 is the LTS branch (to 2030-04-08). The four
 tarballs (Unbound, ldns for `drill`, OpenSSL, expat) were checked against their OpenPGP signatures, and the
