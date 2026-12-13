@@ -120,6 +120,22 @@ on a native x86-64 build of `8c43e4d` too, and REFUSED behaves the same. The own
 afternoon, in plain text from Mutt ([2026q4/018677](https://lists.thekelleys.org.uk/pipermail/dnsmasq-discuss/2026q4/018677.html)); the archive keeps the attached script as a
 linked file, identical to the repository's copy.
 
+**Soak, first day (read 2026-12-13 at 13:16).** Nobody in the household noticed anything, and the Pi-hole
+received no query at all (owner). The nightly refresh ran at 04:22 and restarted the blocker at 04:26 (about
+11 s between installing the list and "answering"); 1,178,372 entries. Unbound 17 MB resident (its caches
+filling), the blocker 54 MB, 771 MB available. Front end since the B2 commit (22.5 h): 86,147 queries, 30,960
+answered from its cache; to the blocker 54,491 (38 % NXDOMAIN, mostly listed names; 48 ms average), 503 of
+them retried by clients, none failed; to Unbound directly 696, which is exactly 503 + 193: every one a client
+retry, since under `strict-order` a retry goes to the next server and later retries stay on the last one;
+170 of them got SERVFAIL. Blocker since the refresh (8.8 h): Unbound 12,740 queries, 138 SERVFAIL or REFUSED
+(1.1 %); DNS4EU over IPv6 answered 45 of them, DNS4EU over IPv4 7 more, Cloudflare none; 86 failed everywhere
+and were dropped by the blocker (findings section 6), which is where most of the client retries come from;
+the others are lookups slower than a client's timeout and the refresh window (inferred). Not a crash: the
+kernel's "dnsmasq-blocker has crashed" lines in `/var/log/messages` date from 2026-12-10 at 23:18, under the
+benchmark scripts, the static build's abort of journal 03. The "dnsmasq.service: Control process exited,
+code=exited status=3" lines appear at every forwarding commit, on 2 and 3 December too, before this project
+touched the front end; the new instance runs (its pid has not changed since the B2 commit).
+
 **A current Unbound.** Upstream first: Unbound 1.26.3 had been released on 2026-12-09 with eleven CVE fixes,
 and master had nothing newer than the release notes; OpenSSL 3.5 is the LTS branch (to 2030-04-08). The four
 tarballs (Unbound, ldns for `drill`, OpenSSL, expat) were checked against their OpenPGP signatures, and the

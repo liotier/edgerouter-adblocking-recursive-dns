@@ -299,14 +299,18 @@ keeps running harmlessly on loopback.
 ## Phase C: make it permanent
 
 1. After the soak: `vbash# save`.
-2. **Reboot test**, at a quiet hour, with the public fallback **still on**: `reboot`, then watch DNS
+2. **Reboot test**, at a quiet hour, with the blocker's fallbacks **still on**: `reboot`, then watch DNS
    recover without help (`localdns-status.sh`, then browse). This proves the boot hook starts both
-   services and shows how long DNS is degraded (the front end falls through to the fallback while Unbound
-   and the blocker start). Check `date` right after boot: see "Clock at boot" in
-   [operations.md](operations.md).
+   services and shows how long DNS is down: the front end's only servers are the two local daemons, so
+   nothing answers until one of them has started; once the blocker runs, its fallbacks answer what Unbound
+   cannot validate while the clock is wrong. Check `date` right after boot: see "Clock at boot" in
+   [operations.md](operations.md). (Corrected 2026-12-13: this step said the front end falls through to a
+   fallback, which it no longer has after B2.)
 3. Decide the fallbacks. Without them, no public resolver is ever contacted, which is the point of the
-   project; with them, a clock or trust-anchor problem degrades instead of breaking DNS. A middle way: keep
-   them and read the blocker's own log of what it forwarded there.
+   project; with them, a clock or trust-anchor problem degrades instead of breaking DNS, and names Unbound
+   fails on may still resolve. Their use is visible in the blocker's counters (`servers.bind`; it keeps no
+   query log): on the ER-6P of this repository, the first day showed 1.1 % of queries failed by Unbound, of
+   which DNS4EU answered about two fifths ([journal 06](../journal/06-phase-b-and-a-current-unbound.md)).
 4. The Pi-hole is no longer in the chain. Clients that were configured to use it directly are unaffected;
    if nothing else uses it, retire it or keep it as a statistics dashboard.
 
