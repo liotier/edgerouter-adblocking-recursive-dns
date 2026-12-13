@@ -19,7 +19,11 @@ then the domain's own servers, and caches what it learns.
 
 Public resolvers are not a stable foundation: in November 2026 Quad9 stopped serving France rather than
 apply a court-ordered block, OpenDNS had left France for the same reason in 2024, and two other resolvers
-tried here stopped answering from this network. A resolver on the router depends on none of them.
+tried here stopped answering from this network. Those that stay carry the orders: on 2026-04-17 the Paris
+Judicial Court ordered Google, Cloudflare, Quad9 and DNS4EU, among others, to block 37 sports-streaming
+domains at Canal+'s request, and Whalebone, which runs DNS4EU, complied and applies the blocks worldwide, not
+only to French users ([TorrentFreak, 2026-04-29](https://torrentfreak.com/eu-funded-dns-provider-must-block-pirate-sites-french-court-rules/)).
+A resolver on the router depends on none of them.
 Recursion is not invisible: the ISP still sees the traffic, and can filter it. It removes the middleman, not
 the network.
 

@@ -67,9 +67,13 @@ What the configuration files do not say. Facts are dated; "measured" means seen 
 
 ## DNS, as of 2026-12-13
 
+- Why local recursion: autonomy from public resolvers, which legal action over copyright is squeezing out
+  ([decision 0001](../docs/decisions/0001-resolve-on-the-router.md), [concepts](../docs/guide/concepts.md)),
+  and because resolving from the root is how the Internet was meant to work. Forwarding everything to DNS4EU
+  would be good enough for the priorities below; it would not be independent (owner, 2026-12-13).
 - The owner's priorities, in order: availability, malware blocking, ad blocking. Privacy is a "nice to
-  have": names that fail locally and go to DNS4EU or Cloudflare are an accepted cost, and so is DNS being
-  down for a while after a reboot (owner, 2026-12-13).
+  have" that must not get in the way of the rest: names that fail locally and go to DNS4EU or Cloudflare are
+  an accepted cost, and so is DNS being down for a while after a reboot (owner, 2026-12-13).
 - Front end: the router's dnsmasq (EdgeOS; it reports 2.85, its package is `2.90-2+t5862402.er.3.0.1`):
   `cache-size 10000`, `listen-on eth0`, `strict-order`.
 - Running since 2026-12-12 14:49 (committed, **not saved**; phase B of the

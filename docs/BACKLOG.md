@@ -101,6 +101,9 @@ packaging first would mean packaging and verifying twice.
     age of 1.6.0, the path through the CGNAT. Unbound 1.26.3 has `log-servfail: yes`, which logs each
     SERVFAIL with its reason at error level, so into `/var/log/messages` (`doc/unbound.conf.rst`): add it with
     the 1.26.3 step, and compare the counters before and after each of the steps 10 and 19. (2026-12-12)
+    First day: 1.1 % of the blocker's queries failed in Unbound, and DNS4EU answered two fifths of those. That
+    share is this site's remaining dependence on public resolvers, which the owner wants as small as
+    possible (autonomy is the reason for recursing at all; site notes, 2026-12-13): the goal of this item.
 
 ## Later
 
