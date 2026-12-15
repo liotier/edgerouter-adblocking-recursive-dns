@@ -40,8 +40,8 @@ packaging first would mean packaging and verifying twice.
    through the stack, the self-test passes through the front end. Soak (B4) passed, read 2026-12-13 and
    2026-12-15 (journal 06): nothing noticed, no restart, the Pi-hole unused. Phase C: the configuration was
    found saved on 2026-12-15 (when is to be confirmed by the owner); left are the reboot test and the
-   decision on the fallbacks (Cloudflare answered none of the 262 queries it received). The daemons'
-   messages: item 22.
+   decision on the fallbacks: decided 2026-12-15, Cloudflare goes (it answered none of the 262 queries it
+   received), DNS4EU stays over IPv6 and IPv4; the owner applies it. The daemons' messages: item 22.
 
 ## Site configuration (République-ER6P-configuration)
 
@@ -88,7 +88,9 @@ packaging first would mean packaging and verifying twice.
 20. **The template's fallback suggestions** (`localdns/blocker/blocker.conf.in`): 9.9.9.9 has not answered
     French addresses since 2026-11-24 (journal 02), and the comment should give the order rule of journal 06
     (a fallback on a path Unbound does not use first; a silent server is passed only on client retry). With
-    the next release. (2026-12-12)
+    the next release. (2026-12-12) Measured since: a third fallback from another operator answered nothing in
+    262 tries, and behind the front end a server after a silent one is never reached (journal 06): suggest
+    one operator, over both families, rather than a list. (2026-12-15)
 21. **The blocker never returns SERVFAIL** (findings section 6, measured in the sandbox 2026-12-12): upstream
     master under `strict-order` drops the SERVFAIL of its last server, so a failing name costs the client one
     timeout (on the router: 5.0 s with `dig`, measured 2026-12-12). Not reported upstream before (archive

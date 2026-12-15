@@ -169,6 +169,12 @@ stops answering: a silent server stops the blocker's chain until the client rese
 goes from the front end to Unbound, not to the blocker (inferred from the `strict-order` behaviour measured
 in findings section 6). That bears on phase C's decision on the fallbacks.
 
+**Fallback decision (owner, 2026-12-15).** Cloudflare goes; DNS4EU stays over both families. The reboot test
+comes later in the week, with these two fallbacks. The change touches only `etc/blocker.conf` (under
+`/config`, outside EdgeOS's configuration: no `save`, and the installer keeps an edited file), checked here
+first on a copy made by B1's `sed` from the template: the line removed, `dnsmasq --test` (master `8c43e4d`,
+the blocker's version) "syntax check OK".
+
 **A current Unbound.** Upstream first: Unbound 1.26.3 had been released on 2026-12-09 with eleven CVE fixes,
 and master had nothing newer than the release notes; OpenSSL 3.5 is the LTS branch (to 2030-04-08). The four
 tarballs (Unbound, ldns for `drill`, OpenSSL, expat) were checked against their OpenPGP signatures, and the
