@@ -36,10 +36,12 @@ packaging first would mean packaging and verifying twice.
    `no-resolv` does not come from the options: the generator writes it only for a `name-server`, `system`,
    `dhcp` or public source, so B2 now adds `options no-resolv`. B0 is complete. B1 decided 2026-12-12: the
    blocker falls back to DNS4EU "Protective with ad blocking" over IPv6, then IPv4, then Cloudflare over IPv6
-   (journal 06, with the reasons for that order). B2 and B3 done 2026-12-12 at 14:49 (committed, not saved):
-   the LAN resolves through the stack, the self-test passes through the front end. The soak (B4) runs (first
-   day read 2026-12-13: nothing noticed, the Pi-hole unused, journal 06); phase C
-   (`save`) after it. Open: where the daemons' messages go on a router without a systemd journal.
+   (journal 06, with the reasons for that order). B2 and B3 done 2026-12-12 at 14:49: the LAN resolves
+   through the stack, the self-test passes through the front end. Soak (B4) passed, read 2026-12-13 and
+   2026-12-15 (journal 06): nothing noticed, no restart, the Pi-hole unused. Phase C: the configuration was
+   found saved on 2026-12-15 (when is to be confirmed by the owner); left are the reboot test and the
+   decision on the fallbacks (Cloudflare answered none of the 262 queries it received). The daemons'
+   messages: item 22.
 
 ## Site configuration (République-ER6P-configuration)
 
@@ -104,6 +106,10 @@ packaging first would mean packaging and verifying twice.
     First day: 1.1 % of the blocker's queries failed in Unbound, and DNS4EU answered two fifths of those. That
     share is this site's remaining dependence on public resolvers, which the owner wants as small as
     possible (autonomy is the reason for recursing at all; site notes, 2026-12-13): the goal of this item.
+24. **`localdns-status.sh` shows the counters.** The soak reports needed a separate paste for the blocker's
+    `servers.bind` counters, the time they start from (the blocker's last restart), and the front end's
+    per-server statistics (`USR1`, then `/var/log/dnsmasq.log`). Fold them into the status script with the
+    next release; the front end's part only where `/run/dnsmasq/dnsmasq.pid` exists. (2026-12-15)
 
 ## Later
 

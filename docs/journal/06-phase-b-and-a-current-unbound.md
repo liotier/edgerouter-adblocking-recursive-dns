@@ -125,8 +125,11 @@ received no query at all (owner). The nightly refresh ran at 04:22 and restarted
 11 s between installing the list and "answering"); 1,178,372 entries. Unbound 17 MB resident (its caches
 filling), the blocker 54 MB, 771 MB available. Front end since the B2 commit (22.5 h): 86,147 queries, 30,960
 answered from its cache; to the blocker 54,491 (38 % NXDOMAIN, mostly listed names; 48 ms average), 503 of
-them retried by clients, none failed; to Unbound directly 696, which is exactly 503 + 193: every one a client
-retry, since under `strict-order` a retry goes to the next server and later retries stay on the last one;
+them retried by clients, none failed; to Unbound directly 696, which is exactly 503 + 193: every one a resend
+of a question still pending, since under `strict-order` a resend goes to the next server and later ones stay
+on the last one (corrected 2026-12-15: a resend is a client's retry, or the same question from another client
+more than about 2 s after the first, which this dnsmasq also treats as a retry: Ryan Shea's report
+[2026q4/018658](https://lists.thekelleys.org.uk/pipermail/dnsmasq-discuss/2026q4/018658.html), which names 2.90);
 170 of them got SERVFAIL. Blocker since the refresh (8.8 h): Unbound 12,740 queries, 138 SERVFAIL or REFUSED
 (1.1 %); DNS4EU over IPv6 answered 45 of them, DNS4EU over IPv4 7 more, Cloudflare none; 86 failed everywhere
 and were dropped by the blocker (findings section 6), which is where most of the client retries come from;
@@ -141,6 +144,30 @@ owner answered that it is negligible: the priorities are availability, malware b
 that order, and privacy is only "nice to have"; DNS being down until the stack has started after a reboot is
 "par for the course at this price point". Recorded in the [site notes](../../République-ER6P-configuration/NOTES.md).
 Next reading: 2026-12-15 in the evening, then phase C.
+
+**Soak, three days (read 2026-12-15 at 22:47).** Nobody noticed anything; the Pi-hole received no query
+(owner). Up 16 days: no reboot. The configuration had been **saved**: `/config/config.boot` already held the
+four options and no `name-server`, so phase C's `save` was done at some point after B3 (when, the owner is
+asked). The refresh ran at 04:25 and restarted the blocker at 04:28:51; 1,188,339 entries from five sources.
+Unbound 20 MB resident, the blocker 55 MB, 766 MB available: no growth worth the name in three days.
+Nothing from Unbound or dnsmasq in `/var/log/messages` since the B2 commit.
+
+| | first day (8.8 h) | fourth day (18.3 h) |
+|---|---|---|
+| Blocker's queries per hour | 1,448 | 1,451 |
+| Failed by Unbound | 138 (1.08 %) | 286 (1.08 %) |
+| Answered by DNS4EU, IPv6 then IPv4 | 45 + 7 (38 %) | 98 + 12 (38 %) |
+| Answered by Cloudflare | 0 of 86 | 0 of 176 |
+| Failed everywhere, dropped by the blocker | 86 | 176 (0.66 % of its queries) |
+
+Front end over the whole soak (80.0 h, since the B2 commit): 323,198 queries, 4,042 per hour; 27.6 %
+answered from its cache. To the blocker 231,458 (49 % NXDOMAIN; 37 ms average, 48 ms on the first day as
+Unbound's cache filled), 1,879 of them (0.81 %) resent and none failed; to Unbound directly 2,399, which is
+again exactly 1,879 + 520, and 401 of those failed. The rates did not drift between the first day and the
+fourth. Cloudflare has answered nothing that DNS4EU had failed, in 262 tries; nor can it cover a DNS4EU that
+stops answering: a silent server stops the blocker's chain until the client resends, and the client's resend
+goes from the front end to Unbound, not to the blocker (inferred from the `strict-order` behaviour measured
+in findings section 6). That bears on phase C's decision on the fallbacks.
 
 **A current Unbound.** Upstream first: Unbound 1.26.3 had been released on 2026-12-09 with eleven CVE fixes,
 and master had nothing newer than the release notes; OpenSSL 3.5 is the LTS branch (to 2030-04-08). The four

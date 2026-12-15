@@ -65,7 +65,7 @@ What the configuration files do not say. Facts are dated; "measured" means seen 
 - Hosts use jumbo frames (MTU 9000) among themselves on the switches; the router's `eth0` is 1500, so routed
   traffic is 1500. The router advertises MTU 1500 in its router advertisements.
 
-## DNS, as of 2026-12-13
+## DNS, as of 2026-12-15
 
 - Why local recursion: autonomy from public resolvers, which legal action over copyright is squeezing out
   ([decision 0001](../docs/decisions/0001-resolve-on-the-router.md), [concepts](../docs/guide/concepts.md)),
@@ -76,25 +76,25 @@ What the configuration files do not say. Facts are dated; "measured" means seen 
   an accepted cost, and so is DNS being down for a while after a reboot (owner, 2026-12-13).
 - Front end: the router's dnsmasq (EdgeOS; it reports 2.85, its package is `2.90-2+t5862402.er.3.0.1`):
   `cache-size 10000`, `listen-on eth0`, `strict-order`.
-- Running since 2026-12-12 14:49 (committed, **not saved**; phase B of the
-  [runbook](../docs/guide/deployment.md)): the front end's servers are `127.0.0.1#5301` (the `localdns`
-  blocker), then `127.0.0.1#5335` (its Unbound), with `no-resolv`. The blocker asks Unbound first, then
-  DNS4EU "protective + ad blocking" over IPv6 (`2a13:1001::86:54:11:13`) and IPv4 (`86.54.11.13`), then
-  Cloudflare over IPv6 (`2606:4700:4700::1111`). The Pi-hole receives no queries. A reboot before `save`
-  returns to the saved configuration below.
-- Saved, and in [config/](config/) until phase C: servers in order `192.168.1.3` (Pi-hole, which forwards
-  to DNS4EU "protective + ad blocking" `86.54.11.13` and `86.54.11.213`), then `1.1.1.1`, then
-  `86.54.11.100` (DNS4EU unfiltered).
+- Since 2026-12-12 14:49 (step B2 of the [runbook](../docs/guide/deployment.md)), and saved: the front
+  end's servers are `127.0.0.1#5301` (the `localdns` blocker), then `127.0.0.1#5335` (its Unbound), with
+  `no-resolv`. The blocker asks Unbound first, then DNS4EU "protective + ad blocking" over IPv6
+  (`2a13:1001::86:54:11:13`) and IPv4 (`86.54.11.13`), then Cloudflare over IPv6 (`2606:4700:4700::1111`).
+  The Pi-hole receives no queries. (Corrected 2026-12-15: this said "committed, not saved"; on 2026-12-15
+  at 22:47 `/config/config.boot` already held these options, so a reboot keeps them.)
+- Before B2, and in [config/](config/) until the next `pull-config.sh`: servers in order `192.168.1.3`
+  (Pi-hole, which forwards to DNS4EU "protective + ad blocking" `86.54.11.13` and `86.54.11.213`), then
+  `1.1.1.1`, then `86.54.11.100` (DNS4EU unfiltered).
 - History: Quad9 was the fallback until 2026-11-24, when Quad9 stopped answering French addresses rather
   than apply a court-ordered block. UncensoredDNS (`91.239.100.100`) then stopped answering from here, and
   FDN was unreachable (2026-12-03); hence Cloudflare and DNS4EU.
 - Measured behaviour of the EdgeOS dnsmasq under `strict-order`: it moves to the next server only when the
   client retries (a single-try client fails while the first server is down), and immediately on a
   SERVFAIL only for clients that send no EDNS; after the last server fails, the client gets no reply.
-  Consequence observed: DNSSEC-bogus test names leak to `1.1.1.1` (seen on dnscheck.tools, with the saved
-  configuration).
-- Soak of the running configuration: 2026-12-12 to 2026-12-15; results in
-  [journal 06](../docs/journal/06-phase-b-and-a-current-unbound.md). Then phase C: `save`, a reboot test,
+  Consequence observed: DNSSEC-bogus test names leak to `1.1.1.1` (seen on dnscheck.tools, with the
+  configuration before B2).
+- Soak: 2026-12-12 to 2026-12-15, passed (nothing noticed, no restart, the Pi-hole unused; figures in
+  [journal 06](../docs/journal/06-phase-b-and-a-current-unbound.md)). Left of phase C: a reboot test and
   the decision on the fallbacks.
 
 ## Firewall and offload
@@ -136,6 +136,6 @@ DHCPv6-PD and no manual DMZ step survives a renumbering. Prerequisites, all unch
   (factory reset, firmware 1.x to 3.0.1, configuration loaded from the ER-X backup, then fixed: Octeon
   offload, `eth1` MTU, unused ports, the ISP's new /56, the DMZ gateway, `WANv6_IN`).
 - 2026-12-03: public fallbacks changed to `1.1.1.1` and DNS4EU after UncensoredDNS and FDN failed from here.
-- 2026-12-12: the front end forwards to the router-local `localdns` stack instead of the Pi-hole
-  (committed, not saved; soak until 2026-12-15).
+- 2026-12-12: the front end forwards to the router-local `localdns` stack instead of the Pi-hole; a
+  three-day soak follows, without incident.
 - Narrative, with the mistakes made along the way: [docs/journal/](../docs/journal/).

@@ -309,8 +309,11 @@ keeps running harmlessly on loopback.
 3. Decide the fallbacks. Without them, no public resolver is ever contacted, which is the point of the
    project; with them, a clock or trust-anchor problem degrades instead of breaking DNS, and names Unbound
    fails on may still resolve. Their use is visible in the blocker's counters (`servers.bind`; it keeps no
-   query log): on the ER-6P of this repository, the first day showed 1.1 % of queries failed by Unbound, of
-   which DNS4EU answered about two fifths ([journal 06](../journal/06-phase-b-and-a-current-unbound.md)).
+   query log): on the ER-6P of this repository, the first and the fourth day both showed 1.1 % of queries
+   failed by Unbound, of which DNS4EU answered 38 % and Cloudflare, third, none in 262 tries
+   ([journal 06](../journal/06-phase-b-and-a-current-unbound.md)). A fallback placed after a server that
+   stops answering is not reached: under `strict-order` the blocker passes a silent server only when its
+   client resends, and the front end sends the resend to Unbound instead (inferred).
 4. The Pi-hole is no longer in the chain. Clients that were configured to use it directly are unaffected;
    if nothing else uses it, retire it or keep it as a statistics dashboard.
 
