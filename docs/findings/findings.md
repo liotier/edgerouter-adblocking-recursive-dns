@@ -4,11 +4,12 @@ What was measured while building a router-local recursive resolver with a millio
 Ubiquiti EdgeRouter 6P, and what each number rests on. How every figure was collected, and how to
 reproduce it, is in [methodology.md](methodology.md).
 
-> **Status, 2026-12-11.** Findings 1 and 2 stand, except the "knee" of finding 1, which belonged to that list
+> **Status, 2026-12-16.** Findings 1 and 2 stand, except the "knee" of finding 1, which belonged to that list
 > (section 8). Finding 3 (our fix) is **superseded**: upstream dnsmasq had fixed the same scan in commit
 > 9e457b1 (2026-11-28) before we found it; the blocker is now built from unmodified upstream (section 7), and
 > on the router it costs 160 to 230 µs per query at every list size (section 8). Finding 5's patch is superseded by configuration. Our patch, its write-up
 > and the unsent mailing-list post are archived in [upstream/dnsmasq/archive/](../../upstream/dnsmasq/archive/2026-12-lookup-domain-next-diff/).
+> Since 2026-12-12 the stack serves the owner's LAN (findings 9 and 10).
 
 ## Summary
 
@@ -33,12 +34,21 @@ reproduce it, is in [methodology.md](methodology.md).
    starting the daemon as `nobody` (section 7).
 6. Side findings: the EdgeOS dnsmasq ("2.85", 2.90 code) under `strict-order` retries a SERVFAIL on the next server at once for
    clients that send no EDNS OPT, and sends the client nothing when the last server fails; Unbound 1.6.0
-   from Debian stretch runs in about 12 MB on the router and validates DNSSEC.
+   from Debian stretch runs in 12 MB at start on the router (20 MB after four days in service) and validates
+   DNSSEC.
 7. **Check upstream's master before writing a fix.** The scan had been reported and fixed upstream twelve days
    before we found it; we had checked the release tarballs only. Upstream master (2.93-62-g8c43e4d), built
    from a signed commit with no local patch, is now the blocker (section 7).
 8. **Upstream's build on the router** (section 8): **160 to 230 µs per unlisted query from 1,000 to 1,174,320
    entries; stock 2.85 on the same list, in the same run, reached 6,690 µs (29 times more).** 58.6 MB peak.
+9. **Upstream master under `strict-order` sends no reply when its last server answers SERVFAIL or REFUSED**
+   (section 6; sandbox and router, 2026-12-12; reported upstream as
+   [2026q4/018677](https://lists.thekelleys.org.uk/pipermail/dnsmasq-discuss/2026q4/018677.html)). In this
+   stack the blocker therefore never returns SERVFAIL: the client waits for its own retry.
+10. **In production** (the owner's LAN, 2026-12-12 to 15, v0.1.1 kit; [journal 06](../journal/06-phase-b-and-a-current-unbound.md)):
+    about 1.1 queries per second on average, no restart; Unbound 1.6.0 failed 1.08 % of the blocker's
+    queries on the first day and on the fourth, a public fallback (DNS4EU) answered 38 % of those, a second
+    one (Cloudflare) none in 262 tries; blocker 55 MB resident, Unbound 20 MB.
 
 ## Hardware and software under test
 

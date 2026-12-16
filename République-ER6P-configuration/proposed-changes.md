@@ -1,17 +1,17 @@
-# Proposed changes to kampala (not applied)
+# Proposed changes to kampala
 
 Reviewed on 2026-12-11 against [config/config.boot](config/config.boot) (saved 2026-12-03). Each block is
 independent. Method for each: `configure`, paste, `compare`, `commit` (not `save`), test, then `save`; to undo
 before `save`, `exit discard` (if not committed) or `load` then `commit` (if committed). None of this was
-tested on the router.
+tested on the router when written; change 3 has since been applied (2026-12-12).
 
-| # | Change | Status (2026-12-11) |
+| # | Change | Status (2026-12-16) |
 |---|---|---|
 | 1 | IPv4 `WAN_IN` on both WAN ports | deferred: future direct-to-ONT and firewall project |
 | 2 | `eth2`: `WANv6_IN` and DHCPv6 | deferred: same project; until then, no cable in `eth2` |
-| 3 | SSH key | the owner, soon |
+| 3 | SSH key | done 2026-12-12 |
 | 4 | no legacy GUI ciphers | pending, minor |
-| 5 | clock at boot, NTP | the owner, after 3 |
+| 5 | clock at boot, NTP | checked 2026-12-11: nothing to change |
 
 ## 1. Inbound IPv4 filter on both WAN ports (`WAN_IN`)
 

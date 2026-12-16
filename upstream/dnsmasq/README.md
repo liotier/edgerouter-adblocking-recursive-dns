@@ -49,8 +49,9 @@ point: the fix was in master. Lesson recorded in [docs/journal/lessons.md](../..
 
 Upstream's binary search costs about 15 extra comparisons per miss where our table cost one read; on x86
 the difference is below the measurement's resolution. On the router it is expected to be negligible too
-(about 15 scattered reads against tens of thousands before), but that is a prediction:
-**rerun `bench/dm-knee-test.sh` with the new binary before wiring** (runbook phase A).
+(about 15 scattered reads against tens of thousands before), but that was a prediction, to be checked with
+`bench/dm-knee-test.sh` before wiring (runbook phase A). Checked on 2026-12-11: 160 to 230 µs per unlisted query
+at every list size ([findings section 8](../../docs/findings/findings.md)).
 
 Archived material (patch in two forms, the write-up, the unsent post, the old build script, the
 instrumentation patch): [archive/2026-12-lookup-domain-next-diff/](archive/2026-12-lookup-domain-next-diff/).

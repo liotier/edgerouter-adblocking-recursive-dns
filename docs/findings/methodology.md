@@ -121,7 +121,8 @@ against Simon Kelley's key. Native builds of 2.93, of 2.91 with our patch and of
 compile options; `build/dnsmasq/tests/equiv_test.py` on the list built that day by the updater from the
 shipped `sources.conf.example` (1,174,077 entries). The cross-built static binary was run under `qemu-mips`
 with `-L` pointing at a directory whose `etc/nsswitch.conf` says `compat`, as uid 65534 (`setpriv`), with
-`-strace` to list the files it opens. No router involved: the router benchmark of the new binary is pending.
+`-strace` to list the files it opens. No router involved in this comparison; the router benchmark of the new
+binary followed on 2026-12-11 ([findings section 8](findings.md)).
 
 ## Reproducing the headline result
 

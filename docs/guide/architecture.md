@@ -47,17 +47,18 @@ LAN clients (DHCP hands out only the router as DNS)
 | Process | Binary | Listens | Memory (router) | Role |
 |---|---|---|---|---|
 | EdgeOS dnsmasq | stock | 192.168.1.1:53 | existing | DHCP, local names, the LAN-facing cache and the only thing clients talk to |
-| blocker | `dnsmasq-blocker`: upstream dnsmasq (2.93-62-g8c43e4d), static, unmodified | 127.0.0.1:5301 | about 60 MB | answers NXDOMAIN for listed names, forwards the rest; runs as `nobody` |
-| Unbound | Unbound 1.26.3, static, OpenSSL 3.5 built in (v0.1.x: Debian stretch's 1.6.0) | 127.0.0.1:5335 | about 12 MB at rest (1.6.0, measured; 1.26.3 not yet measured on the router) | recursive resolution with DNSSEC validation; runs as `nobody` |
+| blocker | `dnsmasq-blocker`: upstream dnsmasq (2.93-62-g8c43e4d), static, unmodified | 127.0.0.1:5301 | 55 MB resident, 59 MB peak, with 1.19 million names (measured 2026-12-15) | answers NXDOMAIN for listed names, forwards the rest; runs as `nobody` |
+| Unbound | Unbound 1.26.3, static, OpenSSL 3.5 built in (v0.1.x: Debian stretch's 1.6.0) | 127.0.0.1:5335 | 12 MB at start, 20 MB after four days in service (1.6.0, measured 2026-12-15); 1.26.3 not yet measured on the router | recursive resolution with DNSSEC validation; runs as `nobody` |
 | updater | `blocker-update.sh` | none | peak not measured | rebuilds the list daily, restarts the blocker |
 
 ## Why these pieces
 
 **Keep the EdgeOS dnsmasq as the front.** It owns DHCP leases, `static-host-mapping` names and the
 firewall's idea of DNS; replacing it means re-implementing the part of EdgeOS that is risky to touch. The
-stack therefore plugs in as "an upstream" and can be removed by reverting two `options` lines.
+stack therefore plugs in as "an upstream" and can be removed by deleting three `options` lines and restoring
+the `name-server` entries.
 
-**A separate blocker instead of a big list inside the front dnsmasq.** The front dnsmasq's 2.85 (a) has the
+**A separate blocker instead of a big list inside the front dnsmasq.** The front dnsmasq (2.90 code; it reports 2.85) (a) has the
 per-query scan problem ([findings.md](../findings/findings.md); fixed upstream in 9e457b1, which no EdgeOS
 release carries) and cannot be replaced in place without fighting the firmware, (b) would be restarted
 by every EdgeOS `commit`, and (c) needs a restart to reload a list (`SIGHUP` does not re-read `local=` lines

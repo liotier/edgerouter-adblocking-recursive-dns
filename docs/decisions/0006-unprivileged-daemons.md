@@ -16,6 +16,8 @@ the first router install. No pid file is simpler, and nothing used it.
 **Consequences.** No patch; neither daemon holds root at any time. Checked: dnsmasq under qemu as uid 65534
 with the router's NSS configuration; the shipped Unbound 1.6.0 (MIPS) under qemu with the router's stretch
 libraries, as uid 65534, with the generated configuration and the unit's own command lines
-(`tests/test-unbound-qemu.sh`, in CI). Not yet checked on the router. Both share `nobody`, which modern
+(`tests/test-unbound-qemu.sh`, in CI). On the router, both have run as `nobody` since 2026-12-11 (v0.1.1, with
+Unbound 1.6.0; [journal 05](../journal/05-first-router-install.md)); the static Unbound 1.26.3 has not yet
+run there. (Updated 2026-12-16: this said "not yet checked on the router".) Both share `nobody`, which modern
 systemd flags: a compromise of one daemon can reach the other's process. Next step if that matters: a dedicated user created at every boot by the hook
 (`/etc/passwd` does not survive firmware upgrades; the daemons own no files, so a changing uid is harmless).

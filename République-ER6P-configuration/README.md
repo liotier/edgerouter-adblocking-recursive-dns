@@ -17,7 +17,7 @@ owner's decision). **Credentials are not**: see the policy below.
 | [`config/config.commands`](config/config.commands) | the same as `set` commands, generated from `config.boot` |
 | [`config/version.txt`](config/version.txt) | firmware and model |
 | [`NOTES.md`](NOTES.md) | what is not in the configuration: topology, ISP box settings, quirks, history, open issues |
-| [`proposed-changes.md`](proposed-changes.md) | reviewed changes **not yet applied**, as commands, with test and rollback |
+| [`proposed-changes.md`](proposed-changes.md) | reviewed changes, as commands, with test and rollback, and what became of each |
 | `tools/sanitize.sh` | removes credentials; refuses to output anything that still looks like one |
 | `tools/test-sanitize.sh` | its tests (`make test`) |
 | `tools/boot2commands.py` | `config.boot` to `set` commands, offline |

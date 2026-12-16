@@ -5,6 +5,12 @@ EdgeOS configuration, and it is reversible until you `save`. Total hands-on time
 a soak period of two or three days. Do phases A and B at a quiet hour, from an SSH session opened **by IP
 address** (`ssh admin@192.168.1.1`), not by name: if DNS misbehaves you must still be able to log in.
 
+**Run so far on the ER-6P of this repository** (as of 2026-12-16): phase A on 2026-12-11, phase B on
+2026-12-12, a three-day soak without incident; phase C: the configuration is saved and the fallbacks are
+decided, the reboot test is still to come ([journal 06](../journal/06-phase-b-and-a-current-unbound.md)).
+That run used the v0.1.1 kit (Unbound 1.6.0 from Debian stretch). This runbook describes the current kit,
+with a static Unbound 1.26.3, which is not yet released and has not yet run on a router.
+
 | Phase | What | Effect on the LAN | Undo |
 |---|---|---|---|
 | A | Install the stack under `/config/user-data/localdns`, start Unbound and the blocker on loopback | none: nothing uses them yet | `install/uninstall.sh` |
@@ -138,7 +144,7 @@ steps below are the same work by hand.
    Expected: `nobody` for both. If `localdns-unbound` fails to start, `systemctl status localdns-unbound` gives
    its exit status and `grep unbound /var/log/messages | tail` its errors (EdgeOS keeps no systemd journal); the quick way back is to delete the `User=`/`Group=` lines of
    `/config/user-data/localdns/systemd/localdns-unbound.service` and run `localdns-boot.sh` (and tell the
-   project: it is untested on the router).
+   project: Unbound 1.6.0 ran as `nobody` on the router, the static 1.26.3 has not yet).
 
 Stop here if you want to wait for the 04:xx timer (`systemctl list-timers localdns-blocker-update.timer`)
 and see one unattended refresh work before phase B. That is the conservative path.

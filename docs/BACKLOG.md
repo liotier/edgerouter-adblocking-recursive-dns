@@ -9,7 +9,7 @@ verified on the router, then release, cleanup and the merge into `main`. Unbound
 because a static Unbound replaces the installer's largest part (assembling stretch's 1.6.0 from `.deb` files):
 packaging first would mean packaging and verifying twice.
 
-## Before wiring the stack into the router (runbook phase B)
+## Wiring the stack into the router (runbook phases A to C)
 
 1. ~~**Router: benchmark the upstream binary**~~ Done 2026-12-11: 160 to 230 µs per unlisted query at every
    size, 2.85 at 6,690 µs on the same list ([findings section 8](findings/findings.md)). The
@@ -29,7 +29,7 @@ packaging first would mean packaging and verifying twice.
    the router); keeping the public fallback in `blocker.conf` is now a choice on its own merits (answers
    during an Unbound outage, against queries sent to a public resolver), the owner's. Optional: `date`
    right after the next real reboot. (2026-12-11)
-4. **Router: runbook step B0** (how EdgeOS writes the `options` lines). The Pi-hole (192.168.1.3) holds no
+4. **Router: runbook phases B and C** (from B0, how EdgeOS writes the `options` lines, to the reboot test). The Pi-hole (192.168.1.3) holds no
    local DNS records (owner, 2026-12-12): nothing to move to the router before B2. (2026-12-10) Read on
    2026-12-12 (journal 06): the generated `/etc/dnsmasq.conf` has the three `server=` lines, `strict-order`
    and `no-resolv`; `vyatta-dns-forwarding.pl` writes the options after the servers and `no-resolv` last.

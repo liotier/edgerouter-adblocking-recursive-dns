@@ -12,5 +12,7 @@ Simon Kelley's signing key, statically, reproducibly; ship the exact source next
 
 **Consequences.** No patch to carry or rebase; upstream's security fixes included; a reproducible binary
 that CI can rebuild and compare. The binary is unreleased upstream code (master between 2.93 and 2.94):
-move the pin to the 2.94 release when it exists. The router benchmark of this binary is pending (runbook
-step A5); the x86 comparison showed identical replies and identical CPU to our patch.
+move the pin to the 2.94 release when it exists. The x86 comparison showed identical replies and identical
+CPU to our patch; the router benchmark (runbook step A5, 2026-12-11) gave 160 to 230 µs per unlisted query at
+every list size, as predicted ([findings section 8](../findings/findings.md)). In production since 2026-12-12.
+(Updated 2026-12-16: this said the router benchmark was pending.)
